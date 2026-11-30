@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dispositivos de áudio · Fala Local</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/fala-32.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="devices.css">
+<link rel="stylesheet" href="brand.css">
+<body class="upaiva-brand devices">
+  <header class="topbar">
+    <a href="review.html" class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> Fala Local</a>
+  </header>
+  <main class="device-settings">
+    <header class="session-heading">
+      <h1>Dispositivos de áudio</h1>
+      <p>Escolha a entrada e a saída que você usa no Meet. A seleção vale para a próxima gravação.</p>
+      <div data-brand-hero aria-hidden="true"></div>
+    </header>
+    <form id="audio-settings" class="device-form">
+      <label for="input-device">Microfone</label>
+      <select id="input-device" name="inputDevice"><option value="">Padrão do sistema</option></select>
+      <label for="output-device">Saída da chamada durante a gravação</label>
+      <select id="output-device" name="outputDevice"><option value="">Padrão do sistema</option></select>
+      <p id="permission-hint">Autorize o microfone para listar os dispositivos disponíveis.</p>
+      <div class="device-actions">
+        <button id="authorize-device" type="button" class="secondary">Autorizar microfone</button>
+        <button id="save-devices" type="submit" class="primary">Salvar dispositivos</button>
+      </div>
+    </form>
+    <p id="device-status" class="status" role="status"></p>
+  </main>
+  <script type="module" src="devices.js"></script>
+  <script defer src="brand-assets/gsap.min.js"></script>
+  <script type="module" src="brand.js"></script>
+</body>
+</html>

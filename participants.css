@@ -1,0 +1,9 @@
+#participants-stats { margin-top: 16px; border: 1px solid var(--line); border-radius: 13px; padding: 11px; }
+#participants-stats summary { cursor: pointer; font-size: 14px; font-weight: 700; }
+#participants-stats .speaker-chart { width: 100px; height: 100px; display: grid; place-items: center; border-radius: 50%; margin: 15px auto; }
+#participants-stats .speaker-chart span { width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%;
+  font-weight: 700; font-size: 13px; color: var(--ink); background: var(--paper); }
+#participants-stats ul { list-style: none; margin: 0; padding: 0; }
+#participants-stats li { padding: 5px 0 5px 10px; border-left: 2px solid var(--person); margin-bottom: 5px; display: grid; }
+#participants-stats small, #participants-stats p { font-size: 11px; color: var(--muted); }
+.ai-review-link { display: inline-block; margin: 0 0 9px; text-decoration: none; }

@@ -1,0 +1,131 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+
+globalThis.indexedDB = {open: () => ({})};
+const {createLiveTranscript} = await import('../live-transcript.js');
+
+const words = (...pairs) => pairs.map(([text, start, end]) => ({text, start, end}));
+const names = [{start: 0, end: 200, speakers: [{id: 'ana', name: 'Ana'}]}];
+
+function setup() {
+  class FakeWorker {
+    constructor() { worker = this; }
+    requests = [];
+    postMessage(value) { this.requests.push(value); }
+    terminate() { this.terminated = true; }
+  }
+  let worker;
+  globalThis.Worker = FakeWorker;
+  const live = createLiveTranscript({prime: true});
+  const receive = (type, wordsByTrack = [[], []]) => worker.onmessage({data: {type, backend: 'webgpu', wordsByTrack}});
+  const block = (quarter, value = 0, mic = 0) => live.checkpoint({
+    samples: quarter * 4000,
+    remote: new Int16Array(4000).fill(value).buffer,
+    local: new Int16Array(4000).fill(mic).buffer
+  }, names, 'Eu');
+  return {live, worker, block, receive};
+}
+
+test('anchors the provisional window on voice onset and revises the first sentence', async () => {
+  const {live, worker, block, receive} = setup();
+  assert.deepEqual(worker.requests, [{warm: true, prime: true}]);
+  receive('warmed');
+  for (let i = 1; i <= 12; i++) block(i, i >= 5 ? 900 : 0);
+  assert.equal(worker.requests.length, 2);
+  const fast = worker.requests.at(-1);
+  assert.deepEqual(fast.live, {fast: true, track: 0});
+  const pcm = new Int16Array(await fast.remotePcm.arrayBuffer());
+  assert.equal(pcm.length, 32320);
+  assert.equal(pcm[3839], 0);
+  assert.equal(pcm[3840], 900);
+  receive('done', [words([' Bela', 0.24, 0.45]), []]);
+  assert.equal(live.getStatus().provisional, true);
+  assert.equal(live.getStatus().segments[0].text, 'Bela');
+  for (let i = 13; i <= 24; i++) block(i, 900);
+  assert.deepEqual(worker.requests.at(-1).live, {fast: false});
+  receive('done', [words([' Beleza,', 1, 1.37], [' bora', 1.46, 1.68]), words([' Oi.', 1.66, 1.96])]);
+  assert.equal(live.getStatus().provisional, false);
+  assert.deepEqual(live.getStatus().segments.map(({name, text}) => [name, text]),
+    [['Ana', 'Beleza, bora'], ['Eu', 'Oi.']]);
+  live.close();
+  assert.equal(worker.terminated, true);
+});
+
+test('reconciles overlapping timed words, recovers an omitted word and keeps genuine repetition', () => {
+  const {live, block, receive, worker} = setup();
+  receive('warmed');
+  for (let i = 1; i <= 20; i++) block(i, 10);
+  const first = worker.requests.at(-1);
+  const firstLength = first.remotePcm.size / 32000;
+  const seam = firstLength - 1.1;
+  receive('done', [words([' Não,', seam - 0.7, seam - 0.52],
+    [' não.', seam - 0.31, seam - 0.16], [' Encaminho', seam - 0.07, seam + 0.17]), []]);
+  for (let i = 21; i <= 40; i++) block(i, 10);
+  const second = worker.requests.at(-1);
+  const secondFrom = seam - 1.1;
+  const relative = t => t - secondFrom;
+  assert.notEqual(second, first);
+  receive('done', [words([' não.', relative(seam - 0.3), relative(seam - 0.15)],
+    [' Encaminho', relative(seam + 0.08), relative(seam + 0.30)],
+    [' o', relative(seam + 0.37), relative(seam + 0.47)],
+    [' orçamento.', relative(seam + 0.50), relative(seam + 0.85)]), []]);
+  assert.equal(live.getStatus().segments[0].text, 'Não, não. Encaminho o orçamento.');
+  live.close();
+});
+
+test('replaces an incomplete seam with the complete phrase after a pause', () => {
+  const {live, worker, block, receive} = setup();
+  receive('warmed');
+  for (let i = 1; i <= 8; i++) block(i, 900);
+  receive('done', [words([' Fechou?', 0.1, 0.54]), []]);
+  for (let i = 9; i <= 20; i++) block(i, 900);
+  receive('done', [words([' Fechou?', 0.1, 0.54], [' vovô.', 0.8, 1.1], [' Vou', 1.2, 1.45]), []]);
+  const before = worker.requests.length;
+  for (let i = 21; i <= 24; i++) block(i);
+  assert.equal(worker.requests.length, before + 1);
+  receive('done', [words([' Fechou?', 0.1, 0.54], [' Vou', 0.78, 1.02], [' mandar', 1.02, 1.32],
+    [' o', 1.32, 1.43], [' orçamento.', 1.43, 1.83]), []]);
+  assert.equal(live.getStatus().segments[0].text, 'Fechou? Vou mandar o orçamento.');
+  live.close();
+});
+
+test('shows a later opening without removing settled words, then replaces the draft', () => {
+  const {live, worker, block, receive} = setup();
+  receive('warmed');
+  for (let i = 1; i <= 8; i++) block(i, 900);
+  receive('done', [words([' Fechou?', 0.1, 0.54]), []]);
+  for (let i = 9; i <= 10; i++) block(i, 900);
+  for (let i = 11; i <= 18; i++) block(i);
+  assert.equal(worker.requests.at(-1).live.fast, false);
+  receive('done', [words([' Fechou?', 0.1, 0.54], [' Pode', 0.78, 1.02],
+    [' mandar.', 1.32, 1.83]), []]);
+  for (let i = 19; i <= 28; i++) block(i, 900);
+  assert.equal(worker.requests.at(-1).live.fast, true);
+  assert.equal(live.getStatus().segments.map(segment => segment.text).join(' '), 'Fechou? Pode mandar.');
+  receive('done', [words([' Não,', 0.24, 0.49], [' não.', 0.61, 0.88]), []]);
+  assert.deepEqual(live.getStatus().segments.map(segment => segment.text), ['Fechou? Pode mandar.', 'Não, não.']);
+  for (let i = 29; i <= 32; i++) block(i);
+  assert.equal(worker.requests.at(-1).live.fast, false);
+  receive('done', [words([' Não,', 0.24, 0.49], [' não.', 0.61, 0.88], [' Amanhã.', 1.03, 1.5]), []]);
+  assert.deepEqual(live.getStatus().segments.map(segment => segment.text), ['Fechou? Pode mandar.', 'Não, não. Amanhã.']);
+  assert.equal(live.getStatus().provisional, false);
+  live.close();
+});
+
+test('queues two onsets during an active decode and notices a microphone turn over remote speech', () => {
+  const {live, worker, block, receive} = setup();
+  receive('warmed');
+  for (let i = 1; i <= 8; i++) block(i, 900);
+  assert.deepEqual(worker.requests.at(-1).live, {fast: true, track: 0});
+  for (let i = 9; i <= 28; i++) {
+    block(i, i >= 13 ? 900 : 0, i >= 14 ? 750 : 0);
+  }
+  receive('done', [words([' Entendi.', 0.14, 0.52]), []]);
+  assert.deepEqual(worker.requests.at(-1).live, {fast: true, track: 0});
+  receive('done', [words([' Vou', 0.24, 0.52]), []]);
+  assert.deepEqual(worker.requests.at(-1).live, {fast: true, track: 1});
+  receive('done', [[], words([' Certo.', 0.24, 0.52])]);
+  assert.deepEqual(live.getStatus().segments.map(({name, text}) => [name, text]),
+    [['Ana', 'Entendi.'], ['Ana', 'Vou'], ['Eu', 'Certo.']]);
+  live.close();
+});

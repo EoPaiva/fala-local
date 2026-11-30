@@ -1,0 +1,31 @@
+.glossary-page { max-width: 1040px; margin: 0 auto; padding: 40px clamp(16px, 4vw, 44px) 70px; }
+.glossary-hero { position: relative; min-height: 128px; display: grid; align-content: center; padding: 18px 0; isolation: isolate; }
+.glossary-hero p { max-width: 48ch; }
+.glossary-filters, .glossary-entry-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
+.glossary label, .glossary-inline label { display: grid; gap: 4px; font-size: 13px; font-weight: 650; }
+.glossary input, .glossary select, .glossary-inline input {
+  min-width: 0; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line);
+  border-radius: 9px; padding: 9px 10px;
+}
+.region-filters { display: flex; gap: 7px; flex-wrap: wrap; margin: 12px 0; }
+.region-filters .secondary[aria-pressed=true] { background: var(--accent); color: #111; border-color: transparent; }
+.glossary-personal { border-block: 1px solid var(--line); padding: 11px 0; }
+.glossary-personal summary, .glossary-inline summary { cursor: pointer; font-weight: 700; }
+.glossary-entry-form { margin-top: 12px; }
+.glossary-entry-form button { align-self: end; justify-self: start; }
+.glossary-results { margin: 0 0 14px; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.glossary-results li { display: grid; gap: 5px; padding: 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--paper); overflow-wrap: anywhere; }
+.glossary-results h2 { font-size: 19px; }
+.glossary-results p { margin: 0; }
+.glossary-results small, .glossary-inline small { color: var(--muted); font-size: 12px; }
+.glossary-results .text { justify-self: start; }
+.glossary-inline { border-top: 1px solid var(--line); padding-top: 9px; }
+.glossary-inline label { margin: 7px 0; }
+.glossary-inline-results { margin: 8px 0; padding: 0; list-style: none; display: grid; gap: 4px; max-height: 176px; overflow-y: auto; }
+.glossary-inline-results:empty { display: none; }
+.glossary-inline-results li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 2px; }
+.glossary-inline-results small { display: block; }
+.glossary-inline-results .secondary { padding: 4px 9px; }
+@media (max-width: 540px) {
+  .glossary-filters, .glossary-entry-form, .glossary-results { grid-template-columns: 1fr; }
+}

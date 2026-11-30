@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glossário · Fala Local</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/fala-32.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="brand.css">
+<link rel="stylesheet" href="glossary.css">
+<body class="upaiva-brand glossary">
+  <header class="topbar">
+    <a class="brand" href="review.html"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> Fala Local</a>
+    <a class="top-link" href="review.html">Minhas reuniões</a>
+  </header>
+  <main class="glossary-page">
+    <header class="glossary-hero session-heading">
+      <h1>Glossário</h1>
+      <p>Consulte nomes, siglas e expressões do português brasileiro enquanto revisa a transcrição.</p>
+      <div data-brand-hero aria-hidden="true"></div>
+    </header>
+    <div class="glossary-filters">
+      <label>Buscar termo <input id="query" type="search" placeholder="Ex. uai, PIX ou João" maxlength="80" autocomplete="off"></label>
+      <label>Categoria <select id="category"><option value="">Glossário completo</option><option value="dictionary">Dicionário PT-BR</option></select></label>
+    </div>
+    <div class="region-filters" role="group" aria-label="Recorte regional">
+      <button class="secondary" type="button" data-region="" aria-pressed="true">Brasil</button>
+      <button class="secondary" type="button" data-region="Minas Gerais" aria-pressed="false">Minas Gerais</button>
+      <button class="secondary" type="button" data-region="São Paulo" aria-pressed="false">São Paulo</button>
+    </div>
+    <details class="glossary-personal">
+      <summary>Adicionar termo pessoal</summary>
+      <form id="entry-form" class="glossary-entry-form">
+        <label>Termo <input name="term" id="entry-term" required minlength="2" maxlength="80"></label>
+        <label>Categoria <select name="category" id="entry-category" required></select></label>
+        <label>Nota opcional <input name="description" maxlength="160"></label>
+        <button class="primary" type="submit">Salvar termo</button>
+      </form>
+    </details>
+    <p id="entry-status" class="status" role="status"></p>
+    <p id="results-status" class="status" role="status"></p>
+    <ul id="entries" class="glossary-results" aria-label="Termos do glossário"></ul>
+    <button id="more" class="secondary" type="button" hidden>Mostrar mais termos</button>
+  </main>
+  <script type="module" src="glossary-page.js"></script>
+  <script defer src="brand-assets/gsap.min.js"></script>
+  <script type="module" src="brand.js"></script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+@font-face {
+  font-family: "Paiva Inter";
+  src: url("./brand-assets/inter-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Paiva Inter";
+  src: url("./brand-assets/inter-medium.woff2") format("woff2");
+  font-weight: 500 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Paiva Display";
+  src: url("./brand-assets/inter-display-light.woff2") format("woff2");
+  font-weight: 300;
+  font-display: swap;
+}
+
+html:has(> .upaiva-brand) {
+  color-scheme: dark;
+  background: #000;
+}
+
+.upaiva-brand {
+  --ink: #f9f9f9;
+  --muted: #a3a3a3;
+  --line: #292929;
+  --paper: #101010;
+  --accent: #f8f8f8;
+  --deep: #070707;
+  --brand-soft: #d4d4d4;
+  --brand-ease: cubic-bezier(.16, 1, .3, 1);
+  --brand-display: "Paiva Display", "Paiva Inter", "Helvetica Neue", Arial, sans-serif;
+  color: var(--brand-soft);
+  background: #000;
+  font-family: "Paiva Inter", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.upaiva-brand ::selection {
+  background: #fff;
+  color: #000;
+}
+
+.upaiva-brand h1 {
+  color: var(--ink);
+  font-family: var(--brand-display);
+  font-weight: 300;
+  letter-spacing: -.055em;
+}
+
+.upaiva-brand .topbar {
+  border-color: #1c1c1c;
+}
+
+.upaiva-brand .brand {
+  color: var(--ink);
+  letter-spacing: -.035em;
+}
+
+.upaiva-brand .mark {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+}
+
+.upaiva-brand .mark i {
+  width: 2px;
+  background: var(--ink);
+}
+
+.upaiva-brand :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.upaiva-brand :is(.primary, .secondary) {
+  border-radius: 99px;
+  min-height: 38px;
+  padding-inline: 15px;
+  transition: color .32s var(--brand-ease), border-color .32s var(--brand-ease),
+    background .32s var(--brand-ease);
+}
+
+.upaiva-brand .primary {
+  color: #000;
+  background: #fff;
+  border-color: #fff;
+}
+
+.upaiva-brand .primary:not(:disabled):hover {
+  color: #000;
+  background: #dcdcdc;
+  border-color: #dcdcdc;
+}
+
+.upaiva-brand .secondary {
+  color: var(--ink);
+  background: transparent;
+  border-color: #3d3d3d;
+}
+
+.upaiva-brand .secondary:not(:disabled):hover {
+  background: #191919;
+  border-color: #d7d7d7;
+}
+
+.upaiva-brand .text {
+  color: #e2e2e2;
+  text-decoration-color: #737373;
+  text-underline-offset: 3px;
+}
+
+.upaiva-brand .text:not(:disabled):hover {
+  color: #fff;
+  text-decoration-color: #fff;
+}
+
+.upaiva-brand :is(.capture, .player, dialog) {
+  border: 1px solid #292929;
+  border-radius: 16px;
+  background: #0a0a0a;
+  color: var(--ink);
+}
+
+.upaiva-brand dialog::backdrop {
+  background: #000b;
+}
+
+.upaiva-brand :is(input, select, textarea):not([type="checkbox"], [type="radio"]) {
+  color: var(--ink);
+  background: #111;
+  border-color: #3d3d3d;
+}
+
+.upaiva-brand :is(input, select, textarea)::placeholder {
+  color: #9b9b9b;
+}
+
+.upaiva-brand :is(progress, input[type="checkbox"], input[type="radio"]) {
+  accent-color: #ddd;
+}
+
+.upaiva-brand :is(.indicator, .capture p) {
+  color: #c8c8c8;
+}
+
+.upaiva-brand .indicator:not(.live) i,
+.upaiva-brand .privacy i {
+  background: #e1e1e1;
+}
+
+.upaiva-brand .library a:hover {
+  background: #141414;
+}
+
+.upaiva-brand .library a[aria-current],
+.upaiva-brand .utterance.playing {
+  background: #151515;
+  border-color: #333;
+}
+
+.upaiva-brand .jump {
+  background: #191919;
+  color: #f0f0f0;
+  border: 1px solid #383838;
+  border-radius: 99px;
+  padding-inline: 7px;
+}
+
+.upaiva-brand .jump:hover {
+  border-color: #b8b8b8;
+  background: #242424;
+}
+
+.upaiva-brand .speaker {
+  color: var(--ink);
+}
+
+.upaiva-brand .speaker.unknown {
+  color: #ffd5a1;
+}
+
+.upaiva-brand .remove {
+  color: #ffb5bb;
+}
+
+.upaiva-brand .turbo-comparison section {
+  background: #0a0a0a;
+}
+
+.upaiva-brand .turbo-comparison section:last-child {
+  background: #171717;
+}
+
+.upaiva-brand .upaiva-hero,
+.upaiva-brand :has(> [data-brand-hero]) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.upaiva-brand .upaiva-hero > :not([data-brand-hero]) {
+  position: relative;
+  z-index: 1;
+}
+
+.upaiva-brand .upaiva-hero:not(.capture) {
+  min-height: 146px;
+  padding-block: 20px 24px;
+  padding-inline-end: clamp(85px, 21vw, 265px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.upaiva-brand .upaiva-hero:not(.capture)::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #000 9%, #000b 38%, #0000 83%);
+}
+
+.upaiva-brand.review[data-brand-view="home"] .upaiva-hero {
+  min-height: clamp(240px, 36vw, 372px);
+}
+
+.upaiva-brand.review[data-brand-view="home"] .session-heading h1 {
+  font-size: clamp(41px, 6vw, 76px);
+  line-height: .98;
+}
+
+.upaiva-brand .brand-planet-stage {
+  display: block;
+  position: absolute;
+  top: 50%;
+  right: -35px;
+  z-index: 0;
+  width: min(48vw, 340px);
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.upaiva-brand.review[data-brand-view="home"] .brand-planet-stage {
+  right: -20px;
+  width: min(67vw, 510px);
+}
+
+.upaiva-brand .brand-planet-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.upaiva-brand.popup .capture {
+  padding-block: 18px 15px;
+}
+
+.upaiva-brand.popup .capture h1 {
+  margin-top: 15px;
+  font-size: 27px;
+}
+
+.upaiva-brand.popup .capture::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #0a0a0a 8%, #0a0a0ad9 27%, #0a0a0a00 96%);
+}
+
+.upaiva-brand.popup .brand-planet-stage {
+  top: 48%;
+  right: -59px;
+  width: 232px;
+}
+
+@media (max-width: 560px) {
+  .upaiva-brand .upaiva-hero:not(.capture) {
+    min-height: 152px;
+    padding-inline-end: 78px;
+  }
+
+  .upaiva-brand .brand-planet-stage {
+    right: -53px;
+    width: 223px;
+  }
+
+  .upaiva-brand.review[data-brand-view="home"] .upaiva-hero {
+    min-height: 220px;
+  }
+
+  .upaiva-brand.review[data-brand-view="home"] .brand-planet-stage {
+    right: -47px;
+    width: min(73vw, 338px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upaiva-brand :is(.primary, .secondary) {
+    transition: none;
+  }
+}

@@ -1,0 +1,5 @@
+GSAP 3.13.0
+Copyright 2025 GreenSock. All rights reserved.
+Distributed under the GreenSock Standard License.
+https://gsap.com/standard-license/
+The runtime is bundled locally. Its original copyright and license notice is in gsap.min.js.

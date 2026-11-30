@@ -1,0 +1,26 @@
+.device-settings { max-width: 650px; margin: 48px auto; padding: 0 20px; }
+.device-form {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  background: var(--paper);
+}
+.device-form label { font-size: 14px; font-weight: 650; }
+.device-form select {
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 6px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font: inherit;
+}
+.device-form select:focus-visible { outline: 2px solid #47704d; outline-offset: 4px; }
+.device-form p { color: var(--muted); font-size: 13px; }
+.device-actions { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+.devices.embedded .topbar, .devices.embedded .session-heading { display: none; }
+.devices.embedded .device-settings { margin: 0; padding: 0 4px 4px 0; }
+.devices.embedded .device-form { padding: 10px; }

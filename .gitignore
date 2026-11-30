@@ -1,0 +1,6 @@
+/models/whisper-turbo/onnx/encoder_model_q4.onnx
+/models/whisper-turbo/onnx/decoder_model_merged_q4.onnx
+*.zip
+.env
+.env.*
+node_modules/

@@ -1,0 +1,15 @@
+.ai-page { max-width: 890px; margin: auto; padding: 40px clamp(16px, 4vw, 36px) 80px; }
+.ai-page form { display: grid; gap: 16px; }
+.ai-page label { display: grid; gap: 5px; font-size: 13px; font-weight: 650; }
+.ai-page input:not([type=checkbox]), .ai-page select, .ai-page textarea {
+  font: inherit; color: var(--ink); background: var(--paper); min-width: 0; border: 1px solid var(--line);
+  border-radius: 8px; padding: 9px 10px;
+}
+.ai-settings, .ai-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ai-settings { padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.ai-settings .status { grid-column: 1 / -1; margin: 0; }
+.ai-page .ai-consent { display: flex; align-items: center; gap: 8px; }
+.ai-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#answer-box { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 16px; }
+#answer { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0; }
+@media (max-width: 580px) { .ai-settings, .ai-presets { grid-template-columns: 1fr; } }

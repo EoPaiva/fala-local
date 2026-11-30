@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IA da reunião · Fala Local</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/fala-32.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="brand.css">
+<link rel="stylesheet" href="ai.css">
+<body class="upaiva-brand">
+  <header class="topbar">
+    <a class="brand" id="back" href="review.html"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> Fala Local</a>
+  </header>
+  <main class="ai-page">
+    <header class="session-heading">
+      <h1>IA da reunião</h1>
+      <p id="meeting-label">Use seu provedor para trabalhar com a transcrição.</p>
+      <div data-brand-hero aria-hidden="true"></div>
+    </header>
+    <form id="ai-form">
+      <section aria-label="Provedor e modelo" class="ai-settings">
+        <label>Provedor <select id="provider"></select></label>
+        <label>Modelo <input id="model" required maxlength="120" placeholder="ID do modelo no provedor" autocomplete="off"></label>
+        <label id="endpoint-label" hidden>Endereço da API <input id="endpoint" type="url" maxlength="320" placeholder="https://provedor.exemplo/v1" autocomplete="off"></label>
+        <label>Chave do provedor <input id="key" type="password" maxlength="1000" autocomplete="off"></label>
+        <p class="status" id="provider-note"></p>
+      </section>
+      <div id="presets" class="ai-presets" role="group" aria-label="Sugestões de comando"></div>
+      <label>O que você quer produzir?
+        <textarea id="task" required maxlength="3000" rows="4" placeholder="Faça uma pergunta sobre a reunião"></textarea>
+      </label>
+      <label id="consent-label" hidden class="ai-consent"><input id="consent" type="checkbox"> Autorizo enviar o texto desta reunião ao provedor escolhido.</label>
+      <div class="ai-actions">
+        <button id="generate" class="primary" type="submit" disabled>Gerar com meu provedor</button>
+        <button id="cancel-ai" class="secondary" type="button" hidden>Cancelar</button>
+      </div>
+    </form>
+    <p id="ai-status" role="status" class="status"></p>
+    <section id="answer-box" hidden aria-labelledby="answer-heading">
+      <h2 id="answer-heading">Resultado</h2>
+      <div id="answer"></div>
+      <button id="copy-answer" class="secondary" type="button">Copiar resultado</button>
+    </section>
+  </main>
+  <script type="module" src="ai-page.js"></script>
+  <script defer src="brand-assets/gsap.min.js"></script>
+  <script type="module" src="brand.js"></script>
+</body>
+</html>

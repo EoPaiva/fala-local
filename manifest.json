@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Fala Local",
+  "version": "0.4.6",
+  "description": "Grave e transcreva reuniões do Meet no seu computador, com identificação de falantes.",
+  "minimum_chrome_version": "116",
+  "permissions": ["offscreen", "storage", "tabCapture"],
+  "host_permissions": ["https://meet.google.com/*"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "background": {"service_worker": "background.js", "type": "module"},
+  "icons": {"16": "icons/fala-16.png", "32": "icons/fala-32.png", "48": "icons/fala-48.png", "128": "icons/fala-128.png"},
+  "action": {"default_title": "Fala Local",
+    "default_icon": {"16": "icons/fala-16.png", "32": "icons/fala-32.png", "48": "icons/fala-48.png"}},
+  "commands": {"_execute_action": {"suggested_key": {"default": "Alt+Shift+Y"}}},
+  "content_scripts": [{
+    "matches": ["https://meet.google.com/*"],
+    "js": ["live-preview.js", "meet-sidebar.js", "meet.js"],
+    "run_at": "document_idle"
+  }],
+  "web_accessible_resources": [{"resources": ["devices.html"], "matches": ["https://meet.google.com/*"]}],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; media-src 'self' blob:; worker-src 'self';"
+  }
+}

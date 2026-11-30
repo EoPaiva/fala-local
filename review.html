@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minhas reuniões · Fala Local</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/fala-32.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="brand.css">
+<link rel="stylesheet" href="glossary.css">
+<link rel="stylesheet" href="participants.css">
+<body class="review upaiva-brand">
+  <header class="topbar">
+    <a class="brand" href="review.html"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> Fala Local</a>
+    <div class="review-topbar-actions">
+      <a href="devices.html">Dispositivos de áudio</a>
+      <span class="privacy"><i></i> Armazenado neste computador</span>
+    </div>
+  </header>
+  <main class="layout">
+    <aside class="library" id="library">
+      <h2>Minhas reuniões</h2>
+      <nav id="sessions" aria-label="Minhas reuniões"></nav>
+      <div id="participants-stats" hidden></div>
+    </aside>
+    <section class="document" aria-labelledby="heading">
+      <header class="session-heading">
+        <h1 id="heading">Minhas reuniões</h1>
+        <p id="subtitle"></p>
+        <div data-brand-hero aria-hidden="true"></div>
+      </header>
+      <section id="mic-setup" class="panel" hidden>
+        <button type="button" class="primary" id="give-mic">Autorizar microfone</button>
+      </section>
+      <section id="player" class="player" aria-label="Áudio da reunião" hidden>
+        <label id="track-picker" class="track-picker" hidden>
+          Trilha de reprodução
+          <select id="audio-track">
+            <option value="pcm">Reunião completa</option>
+            <option value="remotePcm">Aba do Meet</option>
+            <option value="localPcm">Meu microfone</option>
+          </select>
+        </label>
+        <audio id="audio" controls preload="metadata"></audio>
+      </section>
+      <p id="status" class="status" role="status"></p>
+      <progress id="progress" max="1" value="0" aria-label="Progresso da transcrição" hidden></progress>
+      <button type="button" class="secondary" id="retry" hidden>Transcrever áudio</button>
+      <a id="open-ai" class="secondary ai-review-link" href="ai.html" hidden>IA da reunião</a>
+      <section id="compare-queue" class="compare-queue" aria-label="Comparar trechos com Turbo" hidden>
+        <button type="button" class="secondary" id="compare-next">Comparar próximos 3 trechos</button>
+        <button type="button" class="secondary" id="cancel-compare" hidden>Cancelar comparações</button>
+        <p id="compare-queue-status" class="status" role="status"></p>
+      </section>
+      <div id="transcript"></div>
+      <button type="button" class="text remove" id="remove" hidden>Excluir reunião</button>
+    </section>
+  </main>
+  <dialog id="name-dialog">
+    <form id="rename" class="dialog-form">
+      <h2>Corrigir nome</h2>
+      <label for="speaker-name">Nome do participante</label>
+      <input id="speaker-name" list="speakers" maxlength="120" placeholder="A identificar" autocomplete="off">
+      <datalist id="speakers"></datalist>
+      <label id="group-option"><input type="checkbox" id="rename-group"> Aplicar aos trechos deste participante</label>
+      <div class="actions">
+        <button type="button" id="cancel" class="secondary">Cancelar</button>
+        <button type="submit" id="save" class="primary">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="text-dialog" class="text-dialog" aria-labelledby="text-dialog-heading">
+    <form id="text-review" class="dialog-form">
+      <h2 id="text-dialog-heading">Editar texto</h2>
+      <p id="text-dialog-segment" class="segment-label"></p>
+      <audio id="text-preview" controls preload="metadata" aria-label="Áudio deste trecho" hidden></audio>
+      <div id="text-editor" class="text-editor">
+        <label for="segment-text">Texto do trecho</label>
+        <textarea id="segment-text" rows="5"></textarea>
+        <div id="glossary-editor"></div>
+      </div>
+      <div id="turbo-comparison" class="turbo-comparison" hidden>
+        <section aria-labelledby="turbo-current-heading">
+          <h3 id="turbo-current-heading">Texto atual</h3>
+          <p id="turbo-current"></p>
+        </section>
+        <section aria-labelledby="turbo-suggestion-heading">
+          <h3 id="turbo-suggestion-heading">Sugestão do Turbo</h3>
+          <p id="turbo-suggestion"></p>
+        </section>
+      </div>
+      <p id="turbo-edited" class="turbo-edited" hidden></p>
+      <progress id="turbo-progress" aria-label="Reprocessamento local do trecho" hidden></progress>
+      <p id="text-review-status" class="status" role="status"></p>
+      <div class="actions">
+        <button type="button" id="close-text-review" class="secondary">Cancelar</button>
+        <button type="button" id="retry-turbo" class="secondary" hidden>Tentar novamente</button>
+        <button type="submit" id="save-text" class="primary">Salvar texto</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="review.js"></script>
+  <script defer src="brand-assets/gsap.min.js"></script>
+  <script type="module" src="brand.js"></script>
+</body>
+</html>
