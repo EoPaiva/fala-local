@@ -3,13 +3,17 @@ import {joinWords} from './asr-windows.js';
 import {makeSegments} from './timeline.js';
 
 const OPENING_PAD = Math.round(0.24 * SAMPLE_RATE);
-const OPENING_AUDIO = Math.round(1.60 * SAMPLE_RATE);
+const OPENING_AUDIO = Math.round(2.18 * SAMPLE_RATE);
 const PREVIEW_PAUSE = Math.round(0.48 * SAMPLE_RATE);
 const CONTEXT = Math.round(1.1 * SAMPLE_RATE);
 const MIN_CORE = Math.round(3.5 * SAMPLE_RATE);
 const MAX_CORE = 5 * SAMPLE_RATE;
-const PREVIEW_BUFFER = 36 * SAMPLE_RATE;
+const PREVIEW_LOOKBACK = 36 * SAMPLE_RATE;
+const CORRECTION_BUFFER = 90 * SAMPLE_RATE;
 const SPEECH_PAUSE = Math.round(0.9 * SAMPLE_RATE);
+const LONG_PHRASE = Math.round(4.5 * SAMPLE_RATE);
+const POLISH_IDLE = Math.round(2.7 * SAMPLE_RATE);
+const POLISH_MAX_WAIT = 45 * SAMPLE_RATE;
 const MAX_CLOSED_PHRASE = 10 * SAMPLE_RATE;
 const RECENT_LIMIT = 8;
 const midpoint = word => (word.start + word.end) / 2;
@@ -92,7 +96,8 @@ export function createLiveTranscript({prime = false} = {}) {
   function next() {
     if (!worker || !warmed || pending || !blocks.length) return;
     const earliest = blocks[0].from;
-    while (openings.length && openings[0].start < earliest) openings.shift();
+    const recent = Math.max(earliest, latest - PREVIEW_LOOKBACK);
+    while (openings.length && openings[0].start < recent) openings.shift();
     const opening = openings[0];
     if (opening) {
       const from = Math.max(earliest, opening.start - OPENING_PAD);
@@ -103,12 +108,20 @@ export function createLiveTranscript({prime = false} = {}) {
       return queue(from, to, from, to, {opening});
     }
     while (closedPhrases.length && closedPhrases[0].start < earliest) closedPhrases.shift();
-    const phrase = closedPhrases.shift();
-    if (phrase) return queue(Math.max(earliest, phrase.start - OPENING_PAD), phrase.end + SPEECH_PAUSE,
-      phrase.start, phrase.end, {polish: true});
+    const phrase = closedPhrases[0];
+    if (phrase) {
+      // Give a nearby turn priority over the expensive second pass on a long phrase.
+      if (phrase.end - phrase.start <= LONG_PHRASE || latest - lastVoice >= POLISH_IDLE ||
+          latest - phrase.end >= POLISH_MAX_WAIT) {
+        closedPhrases.shift();
+        return queue(Math.max(earliest, phrase.start - OPENING_PAD), phrase.end + SPEECH_PAUSE,
+          phrase.start, phrase.end, {polish: true});
+      }
+      if (speechStart === undefined) return;
+    }
     // Give a short phrase that's just gone quiet time to close before decoding it twice.
     if (speechStart !== undefined && latest > lastVoice && lastVoice - speechStart <= MAX_CLOSED_PHRASE) return;
-    const coreStart = Math.max(cursor, earliest);
+    const coreStart = Math.max(cursor, recent);
     const coreEnd = Math.min(latest - CONTEXT, coreStart + MAX_CORE);
     if (coreEnd - coreStart < MIN_CORE) return;
     const from = Math.max(earliest, coreStart - CONTEXT);
@@ -166,7 +179,7 @@ export function createLiveTranscript({prime = false} = {}) {
   function resolvePreviews(tracks, window, polish) {
     for (let index = previews.length - 1; index >= 0; index--) {
       const preview = previews[index];
-      if (window.from > preview.start || window.to < preview.start) continue;
+      if (!polish && (window.from > preview.start || window.to < preview.start)) continue;
       for (const [i, words] of tracks.entries()) {
         const draft = preview.tracks[i];
         if (!draft?.length || !words.length) continue;
@@ -174,7 +187,11 @@ export function createLiveTranscript({prime = false} = {}) {
         const last = draft.at(-1);
         const coversOpening = words.some(word => word.end >= first.start - 0.1 &&
           word.start <= first.end + 0.2) && words.some(word => word.end >= last.end - 0.18);
-        if (coversOpening || (polish && window.coreStart <= preview.start && window.coreEnd >= last.start)) {
+        // A whole-phrase result owns the draft that started in its core, even if noisy
+        // provisional timestamps put trailing words into the silence after the phrase.
+        const samePhrase = polish && preview.start >= window.coreStart - 0.18 &&
+          preview.start <= window.coreEnd && first.end >= window.coreStart - 0.18;
+        if (polish ? samePhrase : coversOpening) {
           preview.tracks[i] = [];
         }
       }
@@ -258,14 +275,15 @@ export function createLiveTranscript({prime = false} = {}) {
       }
       blocks.push({remote, local, samples, from});
       latest = samples;
-      while (blocks[0].samples <= latest - PREVIEW_BUFFER) blocks.shift();
+      // Keep audio for queued whole-phrase corrections without delaying the live preview.
+      while (blocks[0].samples <= latest - CORRECTION_BUFFER) blocks.shift();
       const until = Math.min(blocks[0].from / SAMPLE_RATE, committed[0].words[0]?.start ?? Infinity);
       timeline = speakers.filter(span => span.end > until);
       selfName = name || 'Você';
       next();
     },
     getStatus() {
-      const queuedSeconds = Math.floor((latest - Math.max(cursor, blocks[0]?.from || 0)) / SAMPLE_RATE);
+      const queuedSeconds = Math.floor((latest - Math.max(cursor, latest - PREVIEW_LOOKBACK)) / SAMPLE_RATE);
       return {sequence, segments, provisional: previews.some(item => item.tracks.some(words => words.length)),
         status, backend, queuedSeconds};
     },

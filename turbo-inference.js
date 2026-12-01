@@ -8,7 +8,7 @@ env.backends.onnx.wasm.wasmPaths = new URL('./vendor/', import.meta.url).href;
 env.backends.onnx.wasm.numThreads = 1;
 env.backends.onnx.wasm.proxy = false;
 
-const FAST_WINDOW_SECONDS = 2.4;
+const FAST_WINDOW_SECONDS = 3;
 const FAST_TOKEN_LIMIT = 11;
 
 async function probeAdapter() {

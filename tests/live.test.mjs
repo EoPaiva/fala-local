@@ -30,18 +30,18 @@ test('anchors the provisional window on voice onset and revises the first senten
   const {live, worker, block, receive} = setup();
   assert.deepEqual(worker.requests, [{warm: true, prime: true}]);
   receive('warmed');
-  for (let i = 1; i <= 12; i++) block(i, i >= 5 ? 900 : 0);
+  for (let i = 1; i <= 13; i++) block(i, i >= 5 ? 900 : 0);
   assert.equal(worker.requests.length, 2);
   const fast = worker.requests.at(-1);
   assert.deepEqual(fast.live, {fast: true, track: 0});
   const pcm = new Int16Array(await fast.remotePcm.arrayBuffer());
-  assert.equal(pcm.length, 29440);
+  assert.equal(pcm.length, 38720);
   assert.equal(pcm[3839], 0);
   assert.equal(pcm[3840], 900);
   receive('done', [words([' Bela', 0.24, 0.45]), []]);
   assert.equal(live.getStatus().provisional, true);
   assert.equal(live.getStatus().segments[0].text, 'Bela');
-  for (let i = 13; i <= 24; i++) block(i, 900);
+  for (let i = 14; i <= 24; i++) block(i, 900);
   assert.deepEqual(worker.requests.at(-1).live, {fast: false});
   receive('done', [words([' Beleza,', 1, 1.37], [' bora', 1.46, 1.68]), words([' Oi.', 1.66, 1.96])]);
   assert.equal(live.getStatus().provisional, false);
@@ -76,12 +76,14 @@ test('reconciles overlapping timed words, recovers an omitted word and keeps gen
 test('replaces an incomplete seam with the complete phrase after a pause', () => {
   const {live, worker, block, receive} = setup();
   receive('warmed');
-  for (let i = 1; i <= 8; i++) block(i, 900);
+  for (let i = 1; i <= 9; i++) block(i, 900);
   receive('done', [words([' Fechou?', 0.1, 0.54]), []]);
-  for (let i = 9; i <= 20; i++) block(i, 900);
+  for (let i = 10; i <= 20; i++) block(i, 900);
   receive('done', [words([' Fechou?', 0.1, 0.54], [' vovô.', 0.8, 1.1], [' Vou', 1.2, 1.45]), []]);
   const before = worker.requests.length;
   for (let i = 21; i <= 24; i++) block(i);
+  assert.equal(worker.requests.length, before);
+  for (let i = 25; i <= 31; i++) block(i);
   assert.equal(worker.requests.length, before + 1);
   receive('done', [words([' Fechou?', 0.1, 0.54], [' Vou', 0.78, 1.02], [' mandar', 1.02, 1.32],
     [' o', 1.32, 1.43], [' orçamento.', 1.43, 1.83]), []]);
@@ -92,16 +94,16 @@ test('replaces an incomplete seam with the complete phrase after a pause', () =>
 test('shows a later opening without removing settled words, then replaces the draft', () => {
   const {live, worker, block, receive} = setup();
   receive('warmed');
-  for (let i = 1; i <= 8; i++) block(i, 900);
+  for (let i = 1; i <= 9; i++) block(i, 900);
   receive('done', [words([' Fechou?', 0.1, 0.54]), []]);
-  for (let i = 9; i <= 10; i++) block(i, 900);
+  block(10, 900);
   for (let i = 11; i <= 18; i++) block(i);
   assert.equal(worker.requests.at(-1).live.fast, false);
   receive('done', [words([' Fechou?', 0.1, 0.54], [' Pode', 0.78, 1.02],
     [' mandar.', 1.32, 1.83]), []]);
   for (let i = 19; i <= 28; i++) block(i, 900);
   assert.equal(worker.requests.at(-1).live.fast, true);
-  assert.equal(worker.requests.at(-1).remotePcm.size, 29440 * Int16Array.BYTES_PER_ELEMENT);
+  assert.equal(worker.requests.at(-1).remotePcm.size, 38720 * Int16Array.BYTES_PER_ELEMENT);
   assert.equal(live.getStatus().segments.map(segment => segment.text).join(' '), 'Fechou? Pode mandar.');
   receive('done', [words([' Não,', 0.24, 0.49], [' não.', 0.61, 0.88]), []]);
   assert.deepEqual(live.getStatus().segments.map(segment => segment.text), ['Fechou? Pode mandar.', 'Não, não.']);
@@ -116,9 +118,9 @@ test('shows a later opening without removing settled words, then replaces the dr
 test('queues two onsets during an active decode and notices a microphone turn over remote speech', () => {
   const {live, worker, block, receive} = setup();
   receive('warmed');
-  for (let i = 1; i <= 8; i++) block(i, 900);
+  for (let i = 1; i <= 9; i++) block(i, 900);
   assert.deepEqual(worker.requests.at(-1).live, {fast: true, track: 0});
-  for (let i = 9; i <= 28; i++) {
+  for (let i = 10; i <= 28; i++) {
     block(i, i >= 13 ? 900 : 0, i >= 14 ? 750 : 0);
   }
   receive('done', [words([' Entendi.', 0.14, 0.52]), []]);
@@ -128,5 +130,57 @@ test('queues two onsets during an active decode and notices a microphone turn ov
   receive('done', [[], words([' Certo.', 0.24, 0.52])]);
   assert.deepEqual(live.getStatus().segments.map(({name, text}) => [name, text]),
     [['Ana', 'Entendi.'], ['Ana', 'Vou'], ['Eu', 'Certo.']]);
+  live.close();
+});
+
+test('keeps older audio for a deferred whole-phrase correction after the preview skips ahead', async () => {
+  const {live, worker, block, receive} = setup();
+  receive('warmed');
+  for (let i = 1; i <= 9; i++) block(i, 900);
+  receive('done', [words([' Fechou?', 0.1, 0.54]), []]);
+  for (let i = 10; i <= 20; i++) block(i, 900);
+  const overlap = worker.requests.at(-1);
+  assert.equal(overlap.live.fast, false);
+  for (let i = 21; i <= 200; i++) block(i);
+  assert.equal(live.getStatus().queuedSeconds, 36);
+  receive('done', [words([' Fechou?', 0.1, 0.54]), []]);
+  const correction = worker.requests.at(-1);
+  assert.notEqual(correction, overlap);
+  assert.equal(correction.remotePcm.size, 188800);
+  assert.equal(new Int16Array(await correction.remotePcm.arrayBuffer())[0], 900);
+  receive('done', [words([' Fechou?', 0.1, 0.54], [' Pode mandar.', 0.85, 1.52]), []]);
+  assert.equal(live.getStatus().segments[0].text, 'Fechou? Pode mandar.');
+  live.close();
+});
+
+test('replaces a whole short draft even when a ghost word is timed into its trailing silence', () => {
+  const {live, worker, block, receive} = setup();
+  receive('warmed');
+  for (let i = 1; i <= 9; i++) block(i, i <= 2 ? 900 : 0);
+  assert.equal(worker.requests.at(-1).live.fast, true);
+  receive('done', [words([' Beleza.', 0.1, 0.46], [' Beleza.', 0.63, 0.92]), []]);
+  assert.equal(live.getStatus().segments[0].text, 'Beleza. Beleza.');
+  assert.equal(worker.requests.at(-1).live.fast, false);
+  receive('done', [words([' Beleza.', 0.1, 0.46]), []]);
+  assert.equal(live.getStatus().segments[0].text, 'Beleza.');
+  assert.equal(live.getStatus().provisional, false);
+  live.close();
+});
+
+test('services an older long phrase during continuous audio after it reaches the deferral limit', async () => {
+  const {live, worker, block, receive} = setup();
+  receive('warmed');
+  let handled = 1;
+  const corrections = [];
+  for (let i = 1; i <= 220; i++) {
+    block(i, i <= 20 ? 900 : i <= 26 ? 0 : 700);
+    while (handled < worker.requests.length) {
+      const job = worker.requests[handled++];
+      if (!job.live.fast && job.pcm.size === 188800 &&
+          new Int16Array(await job.pcm.slice(0, 2).arrayBuffer())[0] === 900) corrections.push(i / 4);
+      receive('done');
+    }
+  }
+  assert.deepEqual(corrections, [50]);
   live.close();
 });

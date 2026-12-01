@@ -4,7 +4,7 @@ Extensão para acompanhar e revisar a transcrição de reuniões do Google Meet 
 
 ## Instalação
 
-Baixe e extraia o ZIP da [versão v0.4.7](https://github.com/EoPaiva/fala-local/releases/tag/v0.4.7). O pacote inclui os dois arquivos ONNX do Turbo e funciona com os modelos locais. Siga as [instruções de instalação e uso](LEIA-ME.md).
+Baixe e extraia o ZIP da [versão v0.4.8](https://github.com/EoPaiva/fala-local/releases/tag/v0.4.8). O pacote inclui os dois arquivos ONNX do Turbo e funciona com os modelos locais. Siga as [instruções de instalação e uso](LEIA-ME.md).
 
 ## Desenvolvimento
 
