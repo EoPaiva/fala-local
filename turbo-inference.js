@@ -8,6 +8,9 @@ env.backends.onnx.wasm.wasmPaths = new URL('./vendor/', import.meta.url).href;
 env.backends.onnx.wasm.numThreads = 1;
 env.backends.onnx.wasm.proxy = false;
 
+const FAST_WINDOW_SECONDS = 2.4;
+const FAST_TOKEN_LIMIT = 11;
+
 async function probeAdapter() {
   const adapter = await navigator.gpu?.requestAdapter({powerPreference: 'high-performance'});
   const software = adapter?.info?.isFallbackAdapter ?? adapter?.isFallbackAdapter;
@@ -22,21 +25,21 @@ let model;
 let adapter;
 let loadMs = 0;
 
-async function recognize(audio, {short = false, fast = false, primeSeconds} = {}) {
+async function recognize(audio, {short = false, fast = false, prime = false} = {}) {
   const config = model.processor.feature_extractor.config;
   const initialSamples = config.n_samples;
   const initialFrames = config.nb_max_frames;
   const options = {language: 'portuguese', task: 'transcribe', return_timestamps: 'word', max_new_tokens: 420};
-  if (short || fast || primeSeconds) {
+  if (short || fast) {
     const seconds = audio.length / config.sampling_rate;
-    const windowSeconds = primeSeconds || (fast ? (seconds <= 2.05 ? 2.8 : 3.5) : Math.max(3, Math.ceil(seconds + 0.8)));
+    const windowSeconds = fast ? FAST_WINDOW_SECONDS : Math.max(3, Math.ceil(seconds + 0.8));
     config.n_samples = Math.round(windowSeconds * config.sampling_rate);
     config.nb_max_frames = config.n_samples / config.hop_length;
-    options.max_new_tokens = fast ? (seconds <= 2.05 ? 14 : 11) : Math.min(96, Math.ceil(seconds * 13) + 12);
+    options.max_new_tokens = fast ? FAST_TOKEN_LIMIT : Math.min(96, Math.ceil(seconds * 13) + 12);
     if (fast) options.repetition_penalty = 1.1;
     options.no_repeat_ngram_size = 4;
   }
-  if (primeSeconds) {
+  if (prime) {
     options.max_new_tokens = 1;
     options.return_timestamps = false;
   }
@@ -62,10 +65,8 @@ self.onmessage = async ({data: {audio, backend, warm, short, fast, prime}}) => {
     }
     if (warm) {
       if (prime && backend === 'webgpu') {
-        // Compile both short encoder shapes before the recorder hears speech.
-        const silence = new Float32Array(16000);
-        await recognize(silence, {primeSeconds: 2.8});
-        await recognize(silence, {primeSeconds: 3.5});
+        // Reuse the same warmed encoder shape for every turn.
+        await recognize(new Float32Array(16000), {fast: true, prime: true});
       }
       self.postMessage({type: 'result', loadMs, adapter});
       return;

@@ -35,7 +35,7 @@ test('anchors the provisional window on voice onset and revises the first senten
   const fast = worker.requests.at(-1);
   assert.deepEqual(fast.live, {fast: true, track: 0});
   const pcm = new Int16Array(await fast.remotePcm.arrayBuffer());
-  assert.equal(pcm.length, 32320);
+  assert.equal(pcm.length, 29440);
   assert.equal(pcm[3839], 0);
   assert.equal(pcm[3840], 900);
   receive('done', [words([' Bela', 0.24, 0.45]), []]);
@@ -101,6 +101,7 @@ test('shows a later opening without removing settled words, then replaces the dr
     [' mandar.', 1.32, 1.83]), []]);
   for (let i = 19; i <= 28; i++) block(i, 900);
   assert.equal(worker.requests.at(-1).live.fast, true);
+  assert.equal(worker.requests.at(-1).remotePcm.size, 29440 * Int16Array.BYTES_PER_ELEMENT);
   assert.equal(live.getStatus().segments.map(segment => segment.text).join(' '), 'Fechou? Pode mandar.');
   receive('done', [words([' Não,', 0.24, 0.49], [' não.', 0.61, 0.88]), []]);
   assert.deepEqual(live.getStatus().segments.map(segment => segment.text), ['Fechou? Pode mandar.', 'Não, não.']);

@@ -3,8 +3,7 @@ import {joinWords} from './asr-windows.js';
 import {makeSegments} from './timeline.js';
 
 const OPENING_PAD = Math.round(0.24 * SAMPLE_RATE);
-const OPENING_AUDIO = Math.round(1.78 * SAMPLE_RATE);
-const LATER_OPENING_AUDIO = Math.round(1.92 * SAMPLE_RATE);
+const OPENING_AUDIO = Math.round(1.60 * SAMPLE_RATE);
 const PREVIEW_PAUSE = Math.round(0.48 * SAMPLE_RATE);
 const CONTEXT = Math.round(1.1 * SAMPLE_RATE);
 const MIN_CORE = Math.round(3.5 * SAMPLE_RATE);
@@ -47,7 +46,6 @@ export function createLiveTranscript({prime = false} = {}) {
   const previews = [];
   const openings = [];
   const lastVoiceOnTrack = [-Infinity, -Infinity];
-  let openingStarted = false;
   let speechStart;
   let lastVoice;
   const closedPhrases = [];
@@ -98,10 +96,9 @@ export function createLiveTranscript({prime = false} = {}) {
     const opening = openings[0];
     if (opening) {
       const from = Math.max(earliest, opening.start - OPENING_PAD);
-      const to = opening.start + (openingStarted ? LATER_OPENING_AUDIO : OPENING_AUDIO);
+      const to = opening.start + OPENING_AUDIO;
       if (latest < to) return;
       // The Silero check in the worker confirms that this energy is speech.
-      openingStarted = true;
       openings.shift();
       return queue(from, to, from, to, {opening});
     }
