@@ -4,7 +4,8 @@ import {makeSegments} from './timeline.js';
 
 const OPENING_PAD = Math.round(0.24 * SAMPLE_RATE);
 const OPENING_AUDIO = Math.round(2.18 * SAMPLE_RATE);
-const PREVIEW_PAUSE = Math.round(0.48 * SAMPLE_RATE);
+const PREVIEW_PAUSE = Math.round(0.85 * SAMPLE_RATE);
+const SPEAKER_CHANGE_PAUSE = Math.round(0.48 * SAMPLE_RATE);
 const CONTEXT = Math.round(1.1 * SAMPLE_RATE);
 const MIN_CORE = Math.round(3.5 * SAMPLE_RATE);
 const MAX_CORE = 5 * SAMPLE_RATE;
@@ -13,6 +14,7 @@ const CORRECTION_BUFFER = 90 * SAMPLE_RATE;
 const SPEECH_PAUSE = Math.round(0.9 * SAMPLE_RATE);
 const LONG_PHRASE = Math.round(4.5 * SAMPLE_RATE);
 const POLISH_IDLE = Math.round(2.7 * SAMPLE_RATE);
+const POLISH_AFTER_PREVIEW = Math.round(5.5 * SAMPLE_RATE);
 const POLISH_MAX_WAIT = 45 * SAMPLE_RATE;
 const MAX_CLOSED_PHRASE = 10 * SAMPLE_RATE;
 const RECENT_LIMIT = 8;
@@ -50,8 +52,11 @@ export function createLiveTranscript({prime = false} = {}) {
   const previews = [];
   const openings = [];
   const lastVoiceOnTrack = [-Infinity, -Infinity];
+  let lastRemoteSpeaker;
   let speechStart;
   let lastVoice;
+  let lastOpening = -Infinity;
+  let lastPolishOpening = -Infinity;
   const closedPhrases = [];
   const committed = [{words: [], window: null, settledThrough: 0}, {words: [], window: null, settledThrough: 0}];
   let status = 'Preparando o Whisper Turbo local…';
@@ -110,9 +115,12 @@ export function createLiveTranscript({prime = false} = {}) {
     while (closedPhrases.length && closedPhrases[0].start < earliest) closedPhrases.shift();
     const phrase = closedPhrases[0];
     if (phrase) {
-      // Give a nearby turn priority over the expensive second pass on a long phrase.
+      const afterPreview = speechStart !== undefined && lastOpening >= speechStart &&
+        lastOpening > Math.max(phrase.end, lastPolishOpening) && latest - lastOpening <= POLISH_AFTER_PREVIEW;
+      // Fill in one previous phrase after delivering the new opening, while it still has a head start.
       if (phrase.end - phrase.start <= LONG_PHRASE || latest - lastVoice >= POLISH_IDLE ||
-          latest - phrase.end >= POLISH_MAX_WAIT) {
+          afterPreview || latest - phrase.end >= POLISH_MAX_WAIT) {
+        if (afterPreview) lastPolishOpening = lastOpening;
         closedPhrases.shift();
         return queue(Math.max(earliest, phrase.start - OPENING_PAD), phrase.end + SPEECH_PAUSE,
           phrase.start, phrase.end, {polish: true});
@@ -223,6 +231,7 @@ export function createLiveTranscript({prime = false} = {}) {
       const haveWords = added.some(words => words.length);
       if (opening !== undefined) {
         if (haveWords) {
+          lastOpening = opening.start;
           const start = opening.start / SAMPLE_RATE;
           previews.push({start, tracks: added.map(words => words.filter(word => midpoint(word) >= start - 0.08))});
           if (previews.length > RECENT_LIMIT) previews.shift();
@@ -255,7 +264,15 @@ export function createLiveTranscript({prime = false} = {}) {
       for (const [track, signal] of signals.entries()) {
         if (!Number.isFinite(signal)) continue;
         const start = from + signal;
-        if (start - lastVoiceOnTrack[track] >= PREVIEW_PAUSE) {
+        let pause = PREVIEW_PAUSE;
+        if (track === 0) {
+          const at = start / SAMPLE_RATE;
+          const span = speakers.findLast(span => span.start <= at && span.end >= at - 0.25 && span.speakers.length === 1);
+          const speaker = span?.speakers[0].id;
+          if (speaker && lastRemoteSpeaker && speaker !== lastRemoteSpeaker) pause = SPEAKER_CHANGE_PAUSE;
+          if (speaker) lastRemoteSpeaker = speaker;
+        }
+        if (start - lastVoiceOnTrack[track] >= pause) {
           // Keep pending turn starts in order while the single Turbo worker is busy.
           openings.push({start, track});
           openings.sort((a, b) => a.start - b.start);

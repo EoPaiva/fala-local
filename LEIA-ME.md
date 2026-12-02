@@ -1,4 +1,4 @@
-# Fala Local 0.4.8
+# Fala Local 0.4.9
 
 Extensão do Chrome para gravar e transcrever reuniões do Google Meet em português. O pacote inclui Whisper Large-v3 Turbo e Silero. O áudio, o texto e as correções são salvos no perfil do Chrome. A transcrição usa modelos locais e dispensa a API e as legendas do Meet.
 
@@ -7,17 +7,17 @@ Extensão do Chrome para gravar e transcrever reuniões do Google Meet em portug
 1. Extraia o ZIP completo.
 2. Abra `chrome://extensions` no Chrome 116 ou mais recente.
 3. Ative **Modo do desenvolvedor** e clique em **Carregar sem compactação**.
-4. Selecione a pasta `meet-local-v0.4.8`, onde está o arquivo `manifest.json`.
+4. Selecione a pasta `meet-local-v0.4.9`, onde está o arquivo `manifest.json`.
 5. Se o Meet já estiver aberto, atualize a página antes de usar a extensão.
 
-Para manter o histórico, finalize qualquer reunião aberta, copie os arquivos da v0.4.8 para a mesma pasta da extensão instalada e clique em **Recarregar** em `chrome://extensions`. Atualize a página do Meet. Carregar a partir de outra pasta cria uma instalação separada, com histórico próprio.
+Para manter o histórico, finalize qualquer reunião aberta, copie os arquivos da v0.4.9 para a mesma pasta da extensão instalada e clique em **Recarregar** em `chrome://extensions`. Atualize a página do Meet. Carregar a partir de outra pasta cria uma instalação separada, com histórico próprio.
 
 ## Gravar e revisar
 
 1. Avise os participantes e entre na chamada. A barra do Fala Local aparece dentro do Meet. A gravação começa ao entrar em uma aba autorizada.
 2. Para autorizar uma aba nova, use o ícone de áudio no Chrome uma vez. O atalho sugerido da extensão também aciona essa autorização. A permissão vale para a aba enquanto ela permanece no Meet.
 3. Se for necessário autorizar o microfone, abra **Dispositivos de áudio** na própria barra. A gravação inclui a trilha do microfone. O áudio local fica pausado enquanto o Meet mostra o microfone desligado ou o estado fica indisponível.
-4. Acompanhe a prévia visual em **Transcrição ao vivo**. Na tela de entrada, a extensão prepara o Turbo usando silêncio gerado localmente. A captura começa após o início da gravação. A prévia usa uma janela curta do Turbo a cada começo de voz após uma pausa, mantendo as falas anteriores na barra. A extensão usa os horários das palavras para ajustar os cortes. A revisão das falas mais longas aguarda uma pausa maior ou retoma a fila após 45 segundos, para dar prioridade à próxima prévia sem perder as mais antigas. Se o processamento acumular mais de 36 segundos de atraso, a prévia retoma a partir do áudio mais recente. O áudio dos últimos 90 segundos fica disponível para as revisões pendentes. Ao clicar em **Finalizar e revisar** ou sair da chamada, o Turbo processa a gravação completa com janelas longas e abre a revisão, com texto selecionável. Mantenha essa aba aberta durante o processamento.
+4. Acompanhe a prévia visual em **Transcrição ao vivo**. Na tela de entrada, a extensão prepara o Turbo usando silêncio gerado localmente. A captura começa após o início da gravação. A prévia usa uma janela curta do Turbo a cada começo de voz após uma pausa, mantendo as falas anteriores na barra. A extensão usa os horários das palavras para ajustar os cortes. Assim que a próxima fala aparece na barra, o Turbo pode completar a fala anterior nos intervalos da fila. O mesmo motor processa as duas etapas localmente. Se o processamento acumular mais de 36 segundos de atraso, a prévia retoma a partir do áudio mais recente. O áudio dos últimos 90 segundos fica disponível para as revisões pendentes. Ao clicar em **Finalizar e revisar** ou sair da chamada, o Turbo processa a gravação completa com janelas longas e abre a revisão, com texto selecionável. Mantenha essa aba aberta durante o processamento.
 5. Clique no horário de uma fala para ouvir o áudio daquele ponto. O player oferece as trilhas separadas quando elas estão disponíveis. Clique no nome para corrigir a atribuição. A seção **Participantes** apresenta uma estimativa do tempo de fala identificado.
 6. Use **Editar texto** na fala para corrigir palavras. **Reprocessar com Turbo** revisa só aquela faixa de tempo, com alguns segundos de contexto. Compare a sugestão com o texto atual e aplique se ela corresponder ao áudio. Você pode cancelar o processamento.
 7. Use **Comparar próximos 3 trechos** para analisar em lote. A extensão compara a sugestão do Turbo com o texto salvo e marca divergências. Reuniões antigas que preservam a primeira leitura do Small continuam mostrando essa referência.

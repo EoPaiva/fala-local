@@ -1,5 +1,7 @@
 # Fala Local
 
+Esta branch contém a candidata v0.4.9 para reduzir a espera pela fala completa. A validação dessa candidata no Meet real está pendente. O ZIP da versão estável continua disponível na seção de instalação.
+
 Extensão para acompanhar e revisar a transcrição de reuniões do Google Meet em português. O Whisper Large-v3 Turbo e o Silero processam o áudio no Chrome. A extensão guarda as reuniões no perfil do navegador. A IA para resumos é opcional e usa o provedor que você configurar.
 
 ## Instalação
