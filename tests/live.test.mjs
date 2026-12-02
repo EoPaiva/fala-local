@@ -7,7 +7,7 @@ const {createLiveTranscript} = await import('../live-transcript.js');
 const words = (...pairs) => pairs.map(([text, start, end]) => ({text, start, end}));
 const names = [{start: 0, end: 200, speakers: [{id: 'ana', name: 'Ana'}]}];
 
-function setup() {
+function setup(options = {}) {
   class FakeWorker {
     constructor() { worker = this; }
     requests = [];
@@ -16,7 +16,7 @@ function setup() {
   }
   let worker;
   globalThis.Worker = FakeWorker;
-  const live = createLiveTranscript({prime: true});
+  const live = createLiveTranscript({prime: true, ...options});
   const receive = (type, wordsByTrack = [[], []]) => worker.onmessage({data: {type, backend: 'webgpu', wordsByTrack}});
   const block = (quarter, value = 0, mic = 0) => live.checkpoint({
     samples: quarter * 4000,
@@ -182,5 +182,38 @@ test('services an older long phrase during continuous audio after it reaches the
     }
   }
   assert.deepEqual(corrections, [50]);
+  live.close();
+});
+
+test('matches the next preview with its own onset and revises the preceding phrase', () => {
+  const {live, worker, block, receive} = setup({instantPreview: true});
+  receive('warmed');
+  for (let i = 1; i <= 9; i++) block(i, 900);
+  receive('done', [words([' Beleza.', 0.1, 0.54]), []]);
+  for (let i = 10; i <= 20; i++) block(i, 900);
+  receive('done', [words([' Beleza.', 0.1, 0.54]), []]);
+  const before = worker.requests.length;
+  for (let i = 21; i <= 26; i++) block(i);
+  assert.equal(worker.requests.length, before);
+  for (let i = 27; i <= 35; i++) block(i, 750);
+  assert.equal(worker.requests.at(-1).live.fast, true);
+  receive('done', [words([' Não,', 0.24, 0.44], [' não.', 0.52, 0.78]), []]);
+  assert.equal(worker.requests.at(-1).live.fast, false);
+  assert.equal(worker.requests.at(-1).pcm.size, 188800);
+  receive('done', [words([' Beleza.', 0.1, 0.54], [' Pode mandar.', 0.85, 1.52]), []]);
+  assert.deepEqual(live.getStatus().segments.map(segment => segment.text), ['Beleza. Pode mandar.', 'Não, não.']);
+  live.close();
+});
+
+test('does not render an in-flight result in the old recognition language', () => {
+  const {live, worker, block, receive} = setup();
+  receive('warmed');
+  for (let i = 1; i <= 9; i++) block(i, 900);
+  assert.equal(worker.requests.at(-1).language, 'pt');
+  live.setLanguage('es');
+  receive('done', [words([' Tchau.', 0.1, 0.54]), []]);
+  assert.deepEqual(live.getStatus().segments, []);
+  for (let i = 10; i <= 20; i++) block(i, 900);
+  assert.equal(worker.requests.at(-1).language, 'es');
   live.close();
 });

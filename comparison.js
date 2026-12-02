@@ -27,7 +27,7 @@ export function canCompare(pcm, segment) {
   return Boolean(clipIndices(pcm, segment) && Math.min(segment.end, pcm.size / (2 * SAMPLE_RATE)) - segment.start <= 24);
 }
 
-export function startTurbo(pcm, segment, onProgress) {
+export function startTurbo(pcm, segment, onProgress, language = 'pt') {
   const worker = new Worker('turbo-worker.js', {type: 'module'});
   let rejectResult;
   const result = new Promise((resolve, reject) => {
@@ -43,7 +43,7 @@ export function startTurbo(pcm, segment, onProgress) {
       else resolve({text, backend: data.backend});
     };
     worker.postMessage({
-      pcm, start: segment.start, end: Math.min(segment.end, pcm.size / (2 * SAMPLE_RATE)), backend: 'auto'
+      pcm, start: segment.start, end: Math.min(segment.end, pcm.size / (2 * SAMPLE_RATE)), backend: 'auto', language
     });
   }).finally(() => worker.terminate());
   return {result, cancel: () => rejectResult(new DOMException('Comparação cancelada.', 'AbortError'))};

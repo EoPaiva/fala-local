@@ -9,10 +9,13 @@
 <link rel="stylesheet" href="brand.css">
 <link rel="stylesheet" href="glossary.css">
 <link rel="stylesheet" href="participants.css">
+<link rel="stylesheet" href="review-tools.css">
+<link rel="stylesheet" href="mail-settings.css">
 <body class="review upaiva-brand">
   <header class="topbar">
     <a class="brand" href="review.html"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> Fala Local</a>
     <div class="review-topbar-actions">
+      <a href="preferences.html">Preferências</a>
       <a href="devices.html">Dispositivos de áudio</a>
       <span class="privacy"><i></i> Armazenado neste computador</span>
     </div>
@@ -20,15 +23,38 @@
   <main class="layout">
     <aside class="library" id="library">
       <h2>Minhas reuniões</h2>
+      <label class="meeting-library-filter" for="space-filter" hidden>
+        Espaço
+        <select id="space-filter"></select>
+      </label>
       <nav id="sessions" aria-label="Minhas reuniões"></nav>
+      <p id="sessions-empty" class="meeting-library-empty" hidden>Nenhuma reunião neste espaço.</p>
       <div id="participants-stats" hidden></div>
     </aside>
     <section class="document" aria-labelledby="heading">
       <header class="session-heading">
         <h1 id="heading">Minhas reuniões</h1>
         <p id="subtitle"></p>
+        <p id="meeting-language" class="meeting-language" hidden></p>
         <div data-brand-hero aria-hidden="true"></div>
       </header>
+      <details id="meeting-details" class="meeting-details" hidden>
+        <summary>Dados da reunião</summary>
+        <form id="meeting-meta" class="meeting-meta-form">
+          <div class="meeting-meta-fields">
+            <label for="meeting-title">Título
+              <input id="meeting-title" type="text" maxlength="160" placeholder="Título automático" autocomplete="off">
+            </label>
+            <label for="meeting-space">Espaço
+              <select id="meeting-space"></select>
+            </label>
+          </div>
+          <div class="actions">
+            <button type="submit" class="secondary" id="save-meeting-meta">Salvar</button>
+          </div>
+          <p id="meeting-meta-status" class="status" role="status"></p>
+        </form>
+      </details>
       <section id="mic-setup" class="panel" hidden>
         <button type="button" class="primary" id="give-mic">Autorizar microfone</button>
       </section>
@@ -47,11 +73,23 @@
       <progress id="progress" max="1" value="0" aria-label="Progresso da transcrição" hidden></progress>
       <button type="button" class="secondary" id="retry" hidden>Transcrever áudio</button>
       <a id="open-ai" class="secondary ai-review-link" href="ai.html" hidden>IA da reunião</a>
+      <div id="meeting-export" class="meeting-review-actions" aria-label="Exportar transcrição" hidden>
+        <button type="button" class="secondary" id="copy-transcript">Copiar texto</button>
+        <button type="button" class="secondary" id="download-transcript">Baixar TXT</button>
+        <button type="button" class="secondary" id="share-transcript" hidden>Compartilhar</button>
+        <p id="meeting-export-status" class="status" role="status"></p>
+      </div>
+      <details id="meeting-chat" class="meeting-chat" hidden>
+        <summary>Chat da reunião <span id="meeting-chat-count"></span></summary>
+        <ul id="meeting-chat-list" class="meeting-chat-list"></ul>
+      </details>
+      <section id="meeting-mail-review" class="meeting-mail" aria-label="E-mail da reunião" hidden></section>
       <section id="compare-queue" class="compare-queue" aria-label="Comparar trechos com Turbo" hidden>
         <button type="button" class="secondary" id="compare-next">Comparar próximos 3 trechos</button>
         <button type="button" class="secondary" id="cancel-compare" hidden>Cancelar comparações</button>
         <p id="compare-queue-status" class="status" role="status"></p>
       </section>
+      <p id="highlight-notice" class="meeting-highlight-notice" role="status"></p>
       <div id="transcript"></div>
       <button type="button" class="text remove" id="remove" hidden>Excluir reunião</button>
     </section>

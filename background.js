@@ -1,3 +1,7 @@
+import {getSession, listSessions} from './db.js';
+import {getPreferences, TRANSCRIPTION_LANGUAGES} from './preferences.js';
+import {deliverMeetingMail, retryMeetingMailNotice, shareMeetingMail} from './meeting-mail.js';
+
 const page = chrome.runtime.getURL('recorder.html');
 const review = chrome.runtime.getURL('review.html');
 const meet = /^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}\/?(?:[?#].*)?$/i;
@@ -32,7 +36,17 @@ async function finish(tabId) {
   return await toRecorder('stop', {tabId});
 }
 
-async function startMeeting(tabId, tabUrl, documentId) {
+const namesKey = names => [...new Set((Array.isArray(names) ? names : []).filter(name => typeof name === 'string')
+  .map(name => name.normalize('NFKC').trim().toLocaleLowerCase('pt-BR')).filter(Boolean))].sort().join('\n');
+
+async function meetingLanguage(participants, preferences) {
+  const key = preferences.autoDetectLanguage && namesKey(participants);
+  const previous = key ? (await listSessions()).find(session => session.status === 'transcribed' &&
+    Object.hasOwn(TRANSCRIPTION_LANGUAGES, session.language) && namesKey(session.participantNames) === key) : undefined;
+  return previous?.language || preferences.transcriptionLanguage;
+}
+
+async function startMeeting(tabId, tabUrl, documentId, confirmed) {
   if (startAttempt) throw new Error('Início da gravação em andamento.');
   const attempt = startAttempt = {tabId, tabUrl, cancelled: false};
   const destination = {documentId};
@@ -41,11 +55,13 @@ async function startMeeting(tabId, tabUrl, documentId) {
     if (!tab.url || !sameRoom(tab.url, tabUrl)) return {};
     const ready = await chrome.tabs.sendMessage(tabId, {target: 'meet', type: 'ready'}, destination);
     if (!ready?.ready || attempt.cancelled) return {};
+    const preferences = await getPreferences();
+    if (preferences.askBeforeTranscription && !confirmed) return {needsConfirmation: true};
     if (await recorderExists() && (await toRecorder('status'))?.recording) {
       throw new Error('Já existe uma reunião em gravação.');
     }
     await ensureRecorder();
-    await toRecorder('warm-turbo');
+    await toRecorder('warm-turbo', {instantPreview: preferences.instantPreview});
     const mic = await toRecorder('microphone-permission');
     if (!mic?.granted) return {needsMicrophone: true};
     const devices = await chrome.storage.local.get(['inputDevice', 'outputDevice']);
@@ -56,8 +72,11 @@ async function startMeeting(tabId, tabUrl, documentId) {
     if (attempt.cancelled) return {};
     const stillHere = await chrome.tabs.sendMessage(tabId, {target: 'meet', type: 'ready'}, destination);
     if (!stillHere?.ready || stillHere.documentToken !== ready.documentToken || attempt.cancelled) return {};
+    const language = await meetingLanguage(stillHere.participants, preferences);
+    if (attempt.cancelled) return {};
     const result = await toRecorder('start', {
       tabId, tabUrl, documentId, streamId, includeMic: true, documentToken: ready.documentToken,
+      preferences, language, title: stillHere.title, participants: stillHere.participants,
       inputDevice: typeof devices.inputDevice === 'string' ? devices.inputDevice : '',
       outputDevice: typeof devices.outputDevice === 'string' ? devices.outputDevice : ''
     });
@@ -87,26 +106,35 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (message?.target !== 'meet-sidebar' || sender.id !== chrome.runtime.id || sender.frameId !== 0 ||
       !Number.isInteger(tabId) || !sender.documentId || !meet.test(sender.url || '')) return;
   (async () => {
-    if (message.type === 'start' && sender.documentId) return startMeeting(tabId, sender.url, sender.documentId);
+    if (message.type === 'start') return startMeeting(tabId, sender.url, sender.documentId, message.confirmed === true);
+    if (message.type === 'open-preferences') return chrome.runtime.openOptionsPage();
     if (message.type === 'warm-turbo') {
+      const preferences = await getPreferences();
       await ensureRecorder();
-      return toRecorder('warm-turbo');
+      return toRecorder('warm-turbo', {instantPreview: preferences.instantPreview});
     }
-    if (!['state', 'finish'].includes(message.type)) return {};
+    if (!['state', 'finish', 'language', 'chat'].includes(message.type)) return {};
     const state = await recorderExists() ? await toRecorder('status') : {};
     if (state?.tabId !== tabId || state.documentId !== sender.documentId ||
         !state.recording || !sameRoom(sender.url, state.tabUrl || '')) return {};
     if (message.type === 'finish') return await finish(tabId);
-    return {recording: true, stopping: Boolean(state.stopping), live: state.live};
+    const identity = {tabId, id: state.id};
+    if (message.type === 'language' && Object.hasOwn(TRANSCRIPTION_LANGUAGES, message.language)) {
+      return toRecorder('language', {...identity, language: message.language});
+    }
+    if (message.type === 'chat' && state.saveMeetingChat) return toRecorder('chat', {...identity, entry: message.entry});
+    return {recording: true, stopping: Boolean(state.stopping), live: state.live, startedAt: state.startedAt,
+      language: state.language, saveMeetingChat: state.saveMeetingChat, notifyParticipants: state.notifyParticipants,
+      openAfterMeeting: state.openAfterMeeting};
   })().then(reply, error => reply({error: error.message || 'Não foi possível atualizar a barra.'}));
   return true;
 });
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if (message.target !== 'background') return;
-  const reviewStatus = message.type === 'status' && sender.url?.split('#')[0] === review;
+  if (message?.target !== 'background' || sender.id !== chrome.runtime.id) return;
+  const reviewStatus = message.type === 'status' && sender.url?.split(/[?#]/)[0] === review;
   if (!reviewStatus) return;
-  recorderExists().then(exists => exists ? toRecorder('status') : {})
+  recorderExists().then(exists => exists ? toRecorder('status', {id: message.id}) : {})
     .then(reply, error => reply({error: error.message}));
   return true;
 });
@@ -116,16 +144,40 @@ chrome.action.onClicked.addListener(tab => {
   else chrome.tabs.create({url: review, windowId: tab.windowId}).catch(() => {});
 });
 
-chrome.runtime.onMessage.addListener((message, sender) => {
-  if (message.target !== 'background' || message.type !== 'changed' ||
-      sender.url !== page || sender.tab) return;
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (message?.target !== 'background' || sender.id !== chrome.runtime.id) return;
+  const fromRecorder = sender.url === page && !sender.tab;
+  const validId = typeof message.id === 'string' && /^[\w-]{1,120}$/.test(message.id);
+  const fromMeetingReview = validId && sender.url?.split(/[?#]/)[0] === review && sender.url.split('#')[1] === message.id;
+  if (fromMeetingReview && ['send-transcript-mail', 'retry-ready-notice'].includes(message.type)) {
+    const send = message.type === 'send-transcript-mail'
+      ? shareMeetingMail(message.id, message)
+      : retryMeetingMailNotice(message.id, message.revision);
+    send.then(reply, () => reply({status: 'unknown'}));
+    return true;
+  }
+  if (validId && ((fromRecorder && message.type === 'transcript-ready') ||
+      (fromMeetingReview && message.type === 'review-transcribed'))) {
+    (async () => {
+      await chrome.runtime.sendMessage({target: 'review', type: 'transcript-ready', id: message.id}).catch(() => {});
+      const session = await getSession(message.id);
+      if (session) {
+        try { await deliverMeetingMail(session); }
+        finally { await chrome.runtime.sendMessage({target: 'review', type: 'meeting-mail-ready', id: message.id}).catch(() => {}); }
+      }
+    })().then(() => reply({ok: true}), () => reply({ok: false}));
+    return true;
+  }
+  if (!fromRecorder || message.type !== 'changed') return;
   const active = message.recording ? 'REC' : '';
   chrome.action.setBadgeText({text: active}).catch(() => {});
   if (active) chrome.action.setBadgeBackgroundColor({color: '#a32942'}).catch(() => {});
   if (!active && Number.isInteger(message.tabId)) {
     chrome.tabs.sendMessage(message.tabId, {target: 'meet', type: 'release'}).catch(() => {});
   }
-  if (message.completedId) chrome.tabs.create({url: review + '#' + message.completedId}).catch(() => {});
+  if (message.completedId && message.openAfterMeeting) {
+    chrome.tabs.create({url: review + '#' + message.completedId}).catch(() => {});
+  }
 });
 
 chrome.tabs.onActivated.addListener(({tabId}) => { checkAutomaticStart(tabId); });

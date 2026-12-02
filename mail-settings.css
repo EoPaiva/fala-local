@@ -1,0 +1,33 @@
+.meeting-mail {
+  background: var(--paper, #101010);
+  border: 1px solid var(--line, #292929);
+  border-radius: 18px;
+  padding: clamp(16px, 3vw, 24px);
+}
+
+.meeting-mail [hidden] { display: none !important; }
+.meeting-mail-heading h2 { margin: 0 0 6px; }
+.meeting-mail-heading p,
+.meeting-mail small { color: var(--muted, #a3a3a3); }
+.meeting-mail-heading p { margin: 0 0 14px; }
+
+.meeting-mail-form,
+.meeting-mail-options,
+.meeting-mail-configuration {
+  display: grid;
+  gap: 12px;
+}
+
+.meeting-mail-configuration {
+  border-top: 1px solid var(--line, #292929);
+  padding-top: 14px;
+}
+
+.meeting-mail-configuration label { display: grid; gap: 6px; }
+.meeting-mail-options label,
+.meeting-mail .meeting-mail-consent { display: flex; align-items: flex-start; gap: 8px; }
+.meeting-mail input[type="checkbox"] { flex: 0 0 auto; margin: 3px 0 0; }
+.meeting-mail input:not([type="checkbox"]),
+.meeting-mail textarea { box-sizing: border-box; width: 100%; min-width: 0; }
+.meeting-mail textarea { resize: vertical; }
+.meeting-mail-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

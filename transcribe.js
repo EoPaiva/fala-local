@@ -27,7 +27,7 @@ async function prepare(pcm, index, count, fast) {
   return speechWindows(spans, duration);
 }
 
-async function decodeWindow(pcm, window, live) {
+async function decodeWindow(pcm, window, live, language) {
   const from = Math.round(window.from * SAMPLE_RATE);
   const to = Math.round(window.to * SAMPLE_RATE);
   const offset = from / SAMPLE_RATE;
@@ -36,7 +36,7 @@ async function decodeWindow(pcm, window, live) {
   for (const sample of raw) peak = Math.max(peak, Math.abs(sample));
   const gain = Math.max(1, Math.min(8, 6553 / Math.max(1, peak))) / 32768;
   const part = Float32Array.from(raw, sample => sample * gain);
-  const result = await engine.decode(part, live ? {short: true, fast: live.fast} : undefined);
+  const result = await engine.decode(part, {short: Boolean(live), fast: live?.fast, language});
   backend = result.backend;
   const words = [];
   for (const chunk of result.chunks || []) {
@@ -63,7 +63,7 @@ async function decodeWindow(pcm, window, live) {
   });
 }
 
-async function transcribe({pcm, remotePcm, localPcm, timeline = [], microphone = [], live, selfName}) {
+async function transcribe({pcm, remotePcm, localPcm, timeline = [], microphone = [], live, selfName, language = 'pt'}) {
   progress(0, 'Localizando as falas para o Turbo…');
   const stems = remotePcm?.size && localPcm?.size && remotePcm.size === localPcm.size;
   const tracks = stems ? [remotePcm, localPcm] : [pcm];
@@ -83,7 +83,7 @@ async function transcribe({pcm, remotePcm, localPcm, timeline = [], microphone =
     let words = [];
     let previous;
     for (const window of jobs[i]) {
-      const decoded = await decodeWindow(tracks[i], window, live);
+      const decoded = await decodeWindow(tracks[i], window, live, language);
       words = previous ? joinWords(words, previous, decoded, window) : decoded;
       previous = window;
       progress(0.1 + 0.9 * ++completed / count, 'Transcrevendo com Whisper Turbo neste computador…');

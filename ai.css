@@ -5,11 +5,16 @@
   font: inherit; color: var(--ink); background: var(--paper); min-width: 0; border: 1px solid var(--line);
   border-radius: 8px; padding: 9px 10px;
 }
-.ai-settings, .ai-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ai-settings, .ai-presets, .ai-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .ai-settings { padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
 .ai-settings .status { grid-column: 1 / -1; margin: 0; }
+.ai-tools { align-items: start; }
+.ai-tools details { border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; }
+.ai-tools summary { cursor: pointer; font-size: 13px; font-weight: 650; }
+.ai-tool-body { display: grid; gap: 10px; margin-top: 10px; }
+.ai-language { justify-self: start; }
 .ai-page .ai-consent { display: flex; align-items: center; gap: 8px; }
 .ai-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 #answer-box { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 16px; }
 #answer { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0; }
-@media (max-width: 580px) { .ai-settings, .ai-presets { grid-template-columns: 1fr; } }
+@media (max-width: 580px) { .ai-settings, .ai-presets, .ai-tools { grid-template-columns: 1fr; } }

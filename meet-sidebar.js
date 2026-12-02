@@ -1,5 +1,6 @@
 (() => {
   const meetingPath = /^\/[a-z]{3}-[a-z]{4}-[a-z]{3}\/?$/i;
+  const languages = {pt: 'Português (Brasil)', en: 'Inglês', es: 'Espanhol', fr: 'Francês', it: 'Italiano', de: 'Alemão'};
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(`
     :host { all: initial; position: fixed; z-index: 2147483000; top: 70px; right: 14px; }
@@ -23,7 +24,12 @@
     button:disabled { cursor: default; opacity: .55; }
     .primary { width: 100%; background: #fff; color: #111; border-color: #fff; font-weight: 680; }
     .primary:hover { background: #ddd; }
-    .tools { margin: 8px 0; }
+    .tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .tools button { font-size: 12px; }
+    .language { color: #ddd; display: grid; gap: 4px; margin: 7px 0; font: 12px system-ui, sans-serif; }
+    .language select { background: #151515; color: #fff; border: 1px solid #424242; border-radius: 6px; padding: 6px; }
+    .notice { display: grid; gap: 5px; margin: 8px 0; }
+    .notice p { margin: 0; }
     .inline-audio { width: 100%; height: min(350px, 48vh); border: 0; background: #080808; }
     .toggle { border-radius: 999px; background: #080808; padding: 7px 11px; font-weight: 670; }
     .live-preview { border-top: 1px solid #353535; margin-top: 8px; padding-top: 9px; }
@@ -75,6 +81,10 @@
     note.setAttribute('role', 'status');
     note.hidden = true;
     const preview = globalThis.createFalaLivePreview();
+    const chat = globalThis.createFalaMeetChat?.();
+    let chatStartedAt;
+    let languageSaving = false;
+    let participantNotice = '';
 
     let room = '';
     let visit;
@@ -90,8 +100,8 @@
       note.hidden = !text;
     }
 
-    async function send(type) {
-      const response = await chrome.runtime.sendMessage({target: 'meet-sidebar', type});
+    async function send(type, data = {}) {
+      const response = await chrome.runtime.sendMessage({target: 'meet-sidebar', type, ...data});
       if (response?.error) throw new Error(response.error);
       return response || {};
     }
@@ -121,13 +131,17 @@
       if (!value && focus) readStatus();
     }
 
-    async function starting(visitAtStart) {
+    async function starting(visitAtStart, confirmed = false) {
       if (!visitAtStart || visitAtStart.started || visitAtStart.starting || !inCall()) return;
       visitAtStart.starting = true;
       try {
-        const result = await send('start');
+        if (confirmed) visitAtStart.confirmed = true;
+        const result = await send('start', {confirmed: visitAtStart.confirmed === true});
         if (visit !== visitAtStart) return;
         visitAtStart.awaitingMic = Boolean(result.needsMicrophone);
+        visitAtStart.awaitingConfirmation = Boolean(result.needsConfirmation);
+        primary.hidden = !visitAtStart.awaitingConfirmation;
+        if (visitAtStart.awaitingConfirmation) primary.textContent = 'Iniciar transcrição';
         if (result.recording) {
           visitAtStart.started = true;
           speak('');
@@ -148,7 +162,10 @@
       }
     }
 
-    const primary = button('Finalizar e revisar', () => action('finish'), 'primary');
+    const primary = button('Finalizar e revisar', () => {
+      if (status.recording) action('finish');
+      else if (visit?.awaitingConfirmation) starting(visit, true);
+    }, 'primary');
     primary.hidden = true;
     const conceal = button('Recolher', () => setCollapsed(true, true));
     const reopen = button('Fala Local', () => setCollapsed(false, true), 'toggle');
@@ -166,11 +183,38 @@
         audioFrame.src = chrome.runtime.getURL('devices.html?inline=1');
       }
       audioSettings.setAttribute('aria-expanded', String(!audioFrame.hidden));
-    }, 'tools');
+    });
     audioSettings.setAttribute('aria-expanded', 'false');
     audioSettings.setAttribute('aria-controls', audioFrame.id);
+    const settings = document.createElement('div');
+    settings.className = 'tools';
+    settings.append(audioSettings, button('Preferências', () => action('open-preferences')));
+    const languageLabel = document.createElement('label');
+    languageLabel.className = 'language';
+    languageLabel.textContent = 'Idioma da transcrição';
+    languageLabel.hidden = true;
+    const language = document.createElement('select');
+    for (const [code, name] of Object.entries(languages)) language.add(new Option(name, code));
+    languageLabel.append(language);
+    language.addEventListener('change', async event => {
+      if (!event.isTrusted || !status.recording || languageSaving) return;
+      languageSaving = true;
+      language.disabled = true;
+      try { await send('language', {language: language.value}); }
+      catch (error) { speak(error.message); }
+      finally { languageSaving = false; language.disabled = false; readStatus(); }
+    });
+    const notice = document.createElement('div');
+    notice.className = 'notice';
+    notice.hidden = true;
+    const noticeText = document.createElement('p');
+    noticeText.textContent = 'Para avisar os participantes, copie o aviso e cole no chat do Meet.';
+    notice.append(noticeText, button('Copiar aviso de transcrição', async () => {
+      try { await navigator.clipboard.writeText(participantNotice); notice.hidden = true; }
+      catch { noticeText.textContent = participantNotice; }
+    }));
     header.append(mark, title, conceal);
-    panel.append(header, stateLabel, primary, audioSettings, audioFrame, note, preview.element);
+    panel.append(header, stateLabel, primary, settings, audioFrame, languageLabel, note, notice, preview.element);
     shadow.append(reopen, panel);
 
     async function readStatus() {
@@ -180,13 +224,29 @@
         if (!visit || visit !== activeVisit) return;
         status = result;
         if (status.recording) {
+          if (!visit.started) speak('');
           visit.started = true;
-          speak('');
+          if (!languageSaving && Object.hasOwn(languages, status.language)) language.value = status.language;
+          if (status.startedAt && status.startedAt !== chatStartedAt) {
+            chatStartedAt = status.startedAt;
+            chat?.stop();
+            chat?.start({startedAt: chatStartedAt, saveChat: status.saveMeetingChat, notifyParticipants: status.notifyParticipants,
+              onMessage: entry => send('chat', {entry}).catch(() => {}), onNotice: text => {
+                participantNotice = text;
+                notice.hidden = false;
+              }});
+          }
+        } else if (chatStartedAt) {
+          chat?.stop();
+          chatStartedAt = undefined;
+          notice.hidden = true;
         }
+        languageLabel.hidden = !status.recording;
         stateLabel.textContent = status.recording ? 'Gravação em andamento' :
           visit.started ? 'Gravação finalizada' : 'Reunião detectada';
-        primary.textContent = status.stopping ? 'Finalizando…' : 'Finalizar e revisar';
-        primary.hidden = !status.recording;
+        primary.textContent = status.stopping ? 'Finalizando…' : status.recording
+          ? (status.openAfterMeeting ? 'Finalizar e revisar' : 'Finalizar transcrição') : 'Iniciar transcrição';
+        primary.hidden = !status.recording && !visit.awaitingConfirmation;
         primary.disabled = busy || Boolean(status.stopping);
         preview.update(status.recording, status.live);
       } catch {
@@ -210,6 +270,8 @@
         if (room && (!meetingPath.test(path) || path !== room || now - missingSince > 600)) {
           room = '';
           visit = undefined;
+          chat?.stop();
+          chatStartedAt = undefined;
           host.hidden = true;
           host.remove();
         }
@@ -223,6 +285,8 @@
         checkedAt = 0;
         stateLabel.textContent = 'Reunião detectada';
         primary.hidden = true;
+        languageLabel.hidden = true;
+        notice.hidden = true;
         audioFrame.hidden = true;
         audioSettings.setAttribute('aria-expanded', 'false');
         preview.update(false);
@@ -236,7 +300,7 @@
         visit.micCheckAt = now;
         starting(visit);
       }
-      if (now - checkedAt >= (status.recording ? 200 : 2300) && (!collapsed || !checkedAt)) {
+      if (now - checkedAt >= (status.recording && !collapsed ? 200 : 2300)) {
         checkedAt = now;
         readStatus();
       }

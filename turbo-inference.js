@@ -25,11 +25,11 @@ let model;
 let adapter;
 let loadMs = 0;
 
-async function recognize(audio, {short = false, fast = false, prime = false} = {}) {
+async function recognize(audio, {short = false, fast = false, prime = false, language = 'pt'} = {}) {
   const config = model.processor.feature_extractor.config;
   const initialSamples = config.n_samples;
   const initialFrames = config.nb_max_frames;
-  const options = {language: 'portuguese', task: 'transcribe', return_timestamps: 'word', max_new_tokens: 420};
+  const options = {language, task: 'transcribe', return_timestamps: 'word', max_new_tokens: 420};
   if (short || fast) {
     const seconds = audio.length / config.sampling_rate;
     const windowSeconds = fast ? FAST_WINDOW_SECONDS : Math.max(3, Math.ceil(seconds + 0.8));
@@ -51,7 +51,7 @@ async function recognize(audio, {short = false, fast = false, prime = false} = {
   }
 }
 
-self.onmessage = async ({data: {audio, backend, warm, short, fast, prime}}) => {
+self.onmessage = async ({data: {audio, backend, warm, short, fast, prime, language}}) => {
   try {
     const deviceLabel = backend === 'webgpu' ? 'WebGPU' : 'CPU';
     if (!model) {
@@ -73,7 +73,7 @@ self.onmessage = async ({data: {audio, backend, warm, short, fast, prime}}) => {
     }
     const start = performance.now();
     self.postMessage({type: 'progress', backend, stage: 'decoding', text: `Transcrevendo com Whisper Turbo · ${deviceLabel}…`});
-    const result = await recognize(audio, {short, fast});
+    const result = await recognize(audio, {short, fast, language});
     self.postMessage({
       type: 'result', chunks: result.chunks,
       loadMs,

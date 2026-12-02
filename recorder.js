@@ -1,5 +1,7 @@
 import {AUDIO_BLOCK_SAMPLES, SAMPLE_RATE, saveSession, storeBlock, updateSession, removeSession} from './db.js';
 import {createLiveTranscript} from './live-transcript.js';
+import {createMeetingFinalizer} from './meeting-finalizer.js';
+import {DEFAULT_PREFERENCES, TRANSCRIPTION_LANGUAGES} from './preferences.js';
 
 const limit = 2 * 60 * 60 * SAMPLE_RATE;
 const selfId = 'local:mic';
@@ -8,22 +10,30 @@ let current;
 let starting = false;
 let idleTurbo;
 let idleTimer;
+const finalizer = createMeetingFinalizer(() => Boolean(current || starting || idleTurbo), id => {
+  chrome.runtime.sendMessage({target: 'background', type: 'transcript-ready', id}).catch(() => {});
+});
 
-function prepareTurbo() {
-  if (current || starting) return;
-  if (idleTurbo && !idleTurbo.available()) idleTurbo = undefined;
-  idleTurbo ??= createLiveTranscript({prime: true});
+function prepareTurbo(instantPreview) {
+  if (current || starting || finalizer.hasWork()) return;
+  if (idleTurbo && (!idleTurbo.available() || idleTurbo.instantPreview !== instantPreview)) {
+    idleTurbo.close();
+    idleTurbo = undefined;
+  }
+  idleTurbo ??= createLiveTranscript({prime: true, instantPreview});
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
     idleTurbo?.close();
     idleTurbo = undefined;
+    finalizer.resume();
   }, 60_000);
 }
 
-function useTurbo() {
+function useTurbo(state) {
   clearTimeout(idleTimer);
-  const ready = idleTurbo?.available() ? idleTurbo : createLiveTranscript();
+  const ready = idleTurbo?.available() ? idleTurbo : createLiveTranscript({instantPreview: state.preferences.instantPreview});
   idleTurbo = undefined;
+  ready.setLanguage(state.language);
   return ready;
 }
 
@@ -39,6 +49,8 @@ function status() {
     id: state.id, tabId: state.tabId, tabUrl: state.tabUrl, documentId: state.documentId, startedAt: state.startedAt,
     recording: true, stopping: Boolean(state.stopping), mic: Boolean(state.mic),
     live: state.live?.getStatus(),
+    language: state.language, saveMeetingChat: state.preferences.saveMeetingChat,
+    notifyParticipants: state.preferences.notifyParticipants, openAfterMeeting: state.preferences.openAfterMeeting,
     micState: state.mic && state.micReady && !state.stopping && state.clockZero !== undefined && state.capture.state === 'running' &&
       clockMs() - state.controls?.at < micFreshMs ? state.controls.micOn : null
   } : {};
@@ -88,7 +100,7 @@ function readSignals(state, data, sender) {
     if (state.controls?.inCall !== true || state.capture.state !== 'running') return true;
     clearTimeout(state.armTimer);
     state.clockZero = state.capture.currentTime;
-    state.live = useTurbo();
+    state.live = useTurbo(state);
     state.writer.port.postMessage('begin');
   }
   const elapsed = Math.max(0, state.capture.currentTime - state.clockZero - Math.max(0, now - data.at) / 1000);
@@ -98,7 +110,12 @@ function readSignals(state, data, sender) {
   const active = data.active.slice(0, 80)
     .filter(speaker => typeof speaker.id === 'string' && typeof speaker.name === 'string')
     .sort((a, b) => a.id.localeCompare(b.id));
-  if (typeof data.self?.name === 'string') state.selfName = data.self.name.slice(0, 120);
+  if (!state.preferences.displayName && typeof data.self?.name === 'string') state.selfName = data.self.name.slice(0, 120);
+  if (Array.isArray(data.participants)) {
+    for (const name of data.participants.slice(0, 100)) {
+      if (state.participants.size < 100 && typeof name === 'string' && name.trim()) state.participants.add(name.trim().slice(0, 120));
+    }
+  }
   state.lastSignal = {at: elapsed, active};
   return true;
 }
@@ -131,8 +148,13 @@ function appendMic(state, micRanges) {
 async function start(data) {
   if (current || starting) throw new Error('Já existe uma reunião em gravação.');
   starting = true;
+  finalizer.pause();
+  const preferences = {...DEFAULT_PREFERENCES, ...data.preferences};
   const state = {id: crypto.randomUUID(), tabId: data.tabId, tabUrl: data.tabUrl,
     documentId: data.documentId, documentToken: data.documentToken,
+    language: Object.hasOwn(TRANSCRIPTION_LANGUAGES, data.language) ? data.language : preferences.transcriptionLanguage,
+    preferences, selfName: preferences.displayName, chat: [],
+    participants: new Set(Array.isArray(data.participants) ? data.participants.slice(0, 100) : []),
     startedAt: Date.now(), timeline: [], micRanges: [], index: 0, pending: Promise.resolve(), savedSamples: 0};
   let rowCreated = false;
   try {
@@ -195,7 +217,9 @@ async function start(data) {
     };
 
     await saveSession({id: state.id, createdAt: state.startedAt, status: 'recording', samples: 0,
-      timeline: [], microphone: [], segments: []});
+      title: typeof data.title === 'string' ? data.title.slice(0, 160) : '', spaceId: preferences.defaultSpace,
+      language: state.language, participantNames: [...state.participants], selfName: state.selfName,
+      timeline: [], microphone: [], segments: [], chat: []});
     rowCreated = true;
     state.remote.getAudioTracks()[0].addEventListener('ended', () => stop(state.tabId).catch(() => {}));
     current = state;
@@ -236,6 +260,7 @@ async function start(data) {
     throw error;
   } finally {
     starting = false;
+    if (!current) finalizer.resume();
   }
 }
 
@@ -260,23 +285,48 @@ async function stop(tabId) {
     await state.pending;
     let error;
     try {
-      await updateSession(state.id, session => ({
+      const saved = await updateSession(state.id, session => ({
         ...session,
-        status: 'ready',
+        status: session.samples ? 'transcribing' : 'ready',
+        participantNames: [...state.participants], selfName: state.selfName, language: state.language, chat: state.chat,
         note: state.error || state.note || (state.mic && !state.micReady ? 'O microfone foi desconectado durante a gravação.' : '')
           || (state.savedSamples ? '' : 'Nenhum áudio foi capturado.'),
         // Use the last guaranteed checkpoint if a disk write failed.
         ...(state.error ? {} : {timeline: state.timeline, microphone: state.micRanges})
       }));
+      if (saved.status === 'transcribing') finalizer.enqueue(state.id);
     } catch {
       error = 'O áudio pode ser recuperado em Minhas reuniões.';
     } finally {
       current = undefined;
-      await notify({recording: false, tabId: state.tabId, completedId: state.id});
+      await notify({recording: false, tabId: state.tabId, completedId: state.id,
+        openAfterMeeting: state.preferences.openAfterMeeting});
+      finalizer.resume();
     }
     return {id: state.id, error};
   })();
   return state.stopping;
+}
+
+async function updateRecording(message) {
+  const state = current;
+  if (!state || state.stopping || state.id !== message.id || state.tabId !== message.tabId) return {};
+  if (message.type === 'language' && Object.hasOwn(TRANSCRIPTION_LANGUAGES, message.language)) {
+    state.language = message.language;
+    state.live?.setLanguage(state.language);
+    await updateSession(state.id, row => ({...row, language: state.language}));
+  } else if (message.type === 'chat' && state.preferences.saveMeetingChat && state.chat.length < 1000) {
+    const {name, text, at} = message.entry || {};
+    const elapsed = (Date.now() - state.startedAt) / 1000;
+    if (typeof name !== 'string' || !name.trim() || typeof text !== 'string' || !text.trim() ||
+        !Number.isFinite(at) || at < 0 || at > elapsed + 10) return {};
+    state.chat.push({name: name.trim().slice(0, 120), text: text.trim().slice(0, 2000), at});
+    if (state.chat.length % 5 === 1) {
+      const chat = structuredClone(state.chat);
+      await updateSession(state.id, row => row.status === 'recording' ? {...row, chat} : row);
+    }
+  }
+  return {ok: true};
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
@@ -287,9 +337,10 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     return;
   }
   if (sender.tab || sender.url && sender.url !== chrome.runtime.getURL('background.js')) return;
-  if (message.type === 'status') return void reply(status());
+  if (message.type === 'status') return void reply({...status(),
+    finalizing: typeof message.id === 'string' && finalizer.includes(message.id)});
   if (message.type === 'warm-turbo') {
-    prepareTurbo();
+    prepareTurbo(message.instantPreview !== false);
     return void reply({});
   }
   if (message.type === 'microphone-permission') {
@@ -297,8 +348,11 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       .then(permission => reply({granted: permission.state === 'granted'}), () => reply({granted: false}));
     return true;
   }
-  if (!['start', 'stop'].includes(message.type)) return;
-  const operation = message.type === 'start' ? start(message) : stop(message.tabId);
+  if (!['start', 'stop', 'language', 'chat'].includes(message.type)) return;
+  const operation = message.type === 'start' ? start(message) :
+    message.type === 'stop' ? stop(message.tabId) : updateRecording(message);
   operation.then(reply, error => reply({error: error.message}));
   return true;
 });
+
+finalizer.restore().catch(error => console.error('Fila local de transcrição:', error));

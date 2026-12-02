@@ -4,7 +4,7 @@ import {connectGlossaryEditor} from './glossary-editor.js';
 
 const get = id => document.getElementById(id);
 
-export function setupTextReview({sessionId, getTracks, pauseMeetingAudio, refreshTranscript}) {
+export function setupTextReview({sessionId, getTracks, getLanguage = () => 'pt', pauseMeetingAudio, refreshTranscript}) {
   const dialog = get('text-dialog');
   const heading = get('text-dialog-heading');
   const preview = get('text-preview');
@@ -66,7 +66,7 @@ export function setupTextReview({sessionId, getTracks, pauseMeetingAudio, refres
     try {
       const task = startTurbo(job.pcm, job.segment, text => {
         if (editing === job && dialog.open && worker === task) status.textContent = text;
-      });
+      }, getLanguage());
       worker = task;
       const result = await task.result;
       if (editing !== job || !dialog.open || worker !== task) return;
@@ -231,7 +231,7 @@ export function setupTextReview({sessionId, getTracks, pauseMeetingAudio, refres
         try {
           queue.task = startTurbo(sourceForSegment(getTracks(), segment), segment, text => {
             if (!queue.canceled) report({active: true, message: prefix + ' · ' + text});
-          });
+          }, getLanguage());
           const result = await queue.task.result;
           if (queue.canceled) break;
           const {record, outcome} = await saveComparison(sessionId, segment, result);

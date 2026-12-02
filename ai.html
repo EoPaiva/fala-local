@@ -26,9 +26,30 @@
         <p class="status" id="provider-note"></p>
       </section>
       <div id="presets" class="ai-presets" role="group" aria-label="Sugestões de comando"></div>
+      <div class="ai-tools">
+        <details id="prompt-helper">
+          <summary>Ajude-me a criar um prompt</summary>
+          <div class="ai-tool-body">
+            <label>Objetivo <input id="prompt-goal" maxlength="600" placeholder="Ex. preparar uma devolutiva para o time"></label>
+            <label>Formato da resposta
+              <select id="prompt-format">
+                <option value="tópicos">Tópicos</option>
+                <option value="texto corrido">Texto corrido</option>
+                <option value="tabela">Tabela</option>
+              </select>
+            </label>
+            <button id="use-prompt" class="secondary" type="button" disabled>Usar este prompt</button>
+          </div>
+        </details>
+        <details>
+          <summary>Ver todos os prompts de IA</summary>
+          <div id="extra-presets" class="ai-tool-body" role="group" aria-label="Mais sugestões de comando"></div>
+        </details>
+      </div>
       <label>O que você quer produzir?
         <textarea id="task" required maxlength="3000" rows="4" placeholder="Faça uma pergunta sobre a reunião"></textarea>
       </label>
+      <label class="ai-language">Idioma da resposta <select id="response-language"></select></label>
       <label id="consent-label" hidden class="ai-consent"><input id="consent" type="checkbox"> Autorizo enviar o texto desta reunião ao provedor escolhido.</label>
       <div class="ai-actions">
         <button id="generate" class="primary" type="submit" disabled>Gerar com meu provedor</button>

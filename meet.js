@@ -101,6 +101,7 @@
     return {
       ...controls,
       self,
+      participants: [...names.values()].filter(item => item.id !== self?.id).map(item => item.name),
       active: [...active].filter(id => id !== self?.id && !ignored.has(id))
         .map(id => names.get(id) || {id, name: ''})
     };
@@ -172,7 +173,10 @@
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message.target !== 'meet' || sender.id !== chrome.runtime.id || sender.tab) return;
     if (message.type === 'ready') {
-      reply({ready: inCall(), documentToken});
+      const snapshot = read();
+      const title = document.title.replace(/^Meet\s*[-–—]\s*/i, '').trim();
+      reply({ready: snapshot.inCall, documentToken, participants: snapshot.participants || [],
+        title: /^(?:Google Meet|Meet|[a-z]{3}-[a-z]{4}-[a-z]{3})$/i.test(title) ? '' : title.slice(0, 160)});
     } else if (message.type === 'observe') {
       const ok = message.documentToken === documentToken &&
         location.href.split(/[?#]/)[0] === message.tabUrl?.split(/[?#]/)[0] && inCall();

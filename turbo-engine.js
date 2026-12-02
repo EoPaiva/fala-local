@@ -53,7 +53,7 @@ export function createTurboEngine(preference = 'auto', onProgress = () => {}) {
 
   return {
     warm: ({prime = false} = {}) => run({warm: true, prime}),
-    decode: (audio, {short = false, fast = false} = {}) => run({audio, short, fast}),
+    decode: (audio, {short = false, fast = false, language = 'pt'} = {}) => run({audio, short, fast, language}),
     close
   };
 }

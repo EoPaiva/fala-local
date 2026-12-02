@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preferências · Fala Local</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/fala-32.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="brand.css">
+<link rel="stylesheet" href="preferences.css">
+<link rel="stylesheet" href="mail-settings.css">
+<body class="upaiva-brand preferences">
+  <header class="topbar">
+    <a href="review.html" class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> Fala Local</a>
+    <nav class="review-topbar-actions" aria-label="Navegação">
+      <a href="review.html">Minhas reuniões</a>
+      <a href="devices.html">Dispositivos de áudio</a>
+    </nav>
+  </header>
+
+  <main class="preferences-layout">
+    <header class="session-heading">
+      <h1>Preferências</h1>
+      <div data-brand-hero aria-hidden="true"></div>
+    </header>
+    <form id="meeting-preferences">
+      <fieldset id="meeting-fields" aria-label="Preferências da reunião" disabled>
+        <div class="preferences-grid">
+          <section class="preferences-card" aria-labelledby="capture-heading">
+            <h2 id="capture-heading">Gravação</h2>
+            <label class="preference-field" for="display-name">
+              <span>Meu nome na transcrição</span>
+              <input id="display-name" name="displayName" maxlength="120" autocomplete="off" placeholder="Você">
+            </label>
+            <label class="preference-toggle">
+              <input name="askBeforeTranscription" type="checkbox">
+              <span>Perguntar antes de transcrever</span>
+            </label>
+            <label class="preference-toggle">
+              <input name="notifyParticipants" type="checkbox" aria-describedby="meet-notification-hint">
+              <span>Avisar participantes ao iniciar</span>
+            </label>
+            <p id="meet-notification-hint" class="preference-hint">Envia um aviso no chat do Meet.</p>
+            <label class="preference-toggle">
+              <input name="saveMeetingChat" type="checkbox">
+              <span>Salvar o chat junto com a reunião</span>
+            </label>
+            <label class="preference-toggle">
+              <input name="openAfterMeeting" type="checkbox">
+              <span>Abrir a transcrição ao finalizar</span>
+            </label>
+            <label class="preference-toggle" id="instant-preview-option">
+              <input name="instantPreview" type="checkbox">
+              <span>Usar a cadência rápida do Turbo</span>
+            </label>
+          </section>
+
+          <section class="preferences-card" aria-labelledby="language-heading">
+            <h2 id="language-heading">Idiomas</h2>
+            <label class="preference-field" for="transcription-language">
+              <span>Idioma padrão da transcrição</span>
+              <select id="transcription-language" name="transcriptionLanguage"></select>
+            </label>
+            <label class="preference-toggle">
+              <input name="autoDetectLanguage" type="checkbox" aria-describedby="language-hint">
+              <span>Usar idioma das reuniões recentes</span>
+            </label>
+            <p id="language-hint" class="preference-hint">Aplica-se quando o Meet identifica participantes conhecidos. Você pode trocar o idioma durante a chamada.</p>
+            <p class="preference-hint">Idioma da interface · Português (Brasil)</p>
+          </section>
+
+          <section class="preferences-card" aria-labelledby="format-heading">
+            <h2 id="format-heading">Exibição da transcrição</h2>
+            <label class="preference-field" for="timestamp-format">
+              <span>Horário das falas</span>
+              <select id="timestamp-format" name="timestampFormat">
+                <option value="elapsed">Tempo desde o início da reunião</option>
+                <option value="clock">Horário local</option>
+              </select>
+            </label>
+            <label class="preference-field" for="title-format">
+              <span>Formato do título</span>
+              <select id="title-format" name="titleFormat">
+                <option value="title">Título</option>
+                <option value="title-date">Título e data</option>
+                <option value="date-title">Data e título</option>
+              </select>
+            </label>
+            <label class="preference-field" for="date-format">
+              <span>Formato da data</span>
+              <select id="date-format" name="dateFormat">
+                <option value="dd-mm-yyyy">dd-mm-aaaa</option>
+                <option value="yyyy-mm-dd">aaaa-mm-dd</option>
+                <option value="dd/mm/yyyy">dd/mm/aaaa</option>
+              </select>
+            </label>
+            <output id="title-example" for="title-format date-format"></output>
+          </section>
+
+          <section class="preferences-card" aria-labelledby="highlight-heading">
+            <h2 id="highlight-heading">Destaques</h2>
+            <label class="preference-color" for="highlight-color">
+              <span>Cor de destaque</span>
+              <input id="highlight-color" name="highlightColor" type="color" value="#f8d866">
+            </label>
+            <label class="preference-field" for="highlight-terms">
+              <span>Termos para destacar automaticamente</span>
+              <textarea id="highlight-terms" name="highlightTerms" rows="3" maxlength="9600" placeholder="Um termo ou expressão por linha"></textarea>
+            </label>
+            <label class="preference-toggle">
+              <input name="highlightNotifications" type="checkbox">
+              <span>Avisar quando um termo for destacado</span>
+            </label>
+          </section>
+
+          <section class="preferences-card preferences-spaces" aria-labelledby="space-heading">
+            <h2 id="space-heading">Espaços</h2>
+            <label class="preference-field" for="default-space">
+              <span>Adicionar novas reuniões a</span>
+              <select id="default-space" name="defaultSpace"></select>
+            </label>
+            <ul id="space-list" hidden></ul>
+            <div class="space-create">
+              <label class="preference-field" for="new-space">
+                <span>Novo espaço</span>
+                <input id="new-space" maxlength="80" autocomplete="off" placeholder="Nome do espaço">
+              </label>
+              <button type="button" id="add-space" class="secondary">Adicionar</button>
+            </div>
+          </section>
+        </div>
+      </fieldset>
+      <div class="preferences-footer">
+        <p id="preferences-status" class="status" role="status"></p>
+        <button id="save-preferences" class="primary" type="submit" disabled>Salvar preferências</button>
+      </div>
+    </form>
+    <section id="meeting-mail-settings" aria-label="E-mail da reunião"></section>
+  </main>
+
+  <script type="module" src="preferences-page.js"></script>
+  <script defer src="brand-assets/gsap.min.js"></script>
+  <script type="module" src="brand.js"></script>
+</body>
+</html>
